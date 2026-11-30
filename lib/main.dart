@@ -5779,7 +5779,51 @@ class _ActivityEditorState extends State<ActivityEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(widget.existing == null ? 'Nieuwe activiteit' : 'Activiteit aanpassen'),
+        title: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF7651C8), Color(0xFFD65B9D)],
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.event_note_rounded,
+                color: Colors.white,
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.existing == null ? 'Nieuwe activiteit' : 'Activiteit aanpassen',
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Maak ruimte voor overzicht en rust',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -6036,8 +6080,15 @@ class _ActivityEditorState extends State<ActivityEditor> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuleren')),
-          FilledButton(onPressed: save, child: const Text('Opslaan')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuleren'),
+          ),
+          FilledButton.icon(
+            onPressed: save,
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Opslaan'),
+          ),
         ],
       );
 }
