@@ -6576,94 +6576,164 @@ class _CalmPageState extends State<CalmPage> {
   @override
   Widget build(BuildContext context) => PageFrame(
     title: 'Prikkelmeter',
-    subtitle: 'Houd je prikkelniveau bij, bekijk je patronen en kies daarna wat je nodig hebt.',
-    child: Center(child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 700),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const SizedBox(height: 22),
-        const Text('Prikkelmeter', style: TextStyle(color: _ink, fontSize: 20, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        const Text('Hoeveel prikkels ervaar je op dit moment? Kies wat bij je past. Je hoeft niets te kiezen of uit te leggen.', style: TextStyle(color: _muted, height: 1.45)),
-        const SizedBox(height: 13),
-        ...List.generate(5, (index) {
-          final level = index + 1;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Semantics(
-              button: true,
-              selected: selectedLevel == level,
-              label: 'Niveau $level: ${prikkelNiveaus[index]}',
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-                  backgroundColor: selectedLevel == level ? _brandPale : Colors.white,
-                  side: BorderSide(color: selectedLevel == level ? _brand : _line, width: selectedLevel == level ? 2 : 1),
+    subtitle: 'Houd je prikkelniveau bij, ontdek patronen en kies wat je op dit moment nodig hebt.',
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 700),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(21),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_brand, Color(0xFF8154C8), Color(0xFFE36A91)],
                 ),
-                onPressed: () => setState(() => selectedLevel = level),
-                child: Row(children: [
-                  CircleAvatar(radius: 14, backgroundColor: _brandPale, child: Text('$level', style: const TextStyle(color: _brand, fontWeight: FontWeight.w700))),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(prikkelNiveaus[index], style: const TextStyle(color: _ink))),
-                  if (selectedLevel == level) const Icon(Icons.check_circle, color: _brand),
-                ]),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(color: _brand.withValues(alpha: 0.16), blurRadius: 22, offset: const Offset(0, 9)),
+                ],
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(color: Color(0x33FFFFFF), borderRadius: BorderRadius.all(Radius.circular(15))),
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Icon(Icons.monitor_heart_outlined, color: Colors.white, size: 28),
+                    ),
+                  ),
+                  SizedBox(width: 14),
+                  Expanded(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('CHECK EVEN BIJ JEZELF IN', style: TextStyle(color: Color(0xFFEEDFFF), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                      SizedBox(height: 7),
+                      Text('Hoe vol zit je hoofd?', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                      SizedBox(height: 6),
+                      Text('Er is geen goed of fout antwoord. Kies het niveau dat op dit moment bij je past.', style: TextStyle(color: Colors.white, height: 1.45)),
+                    ],
+                  )),
+                ],
               ),
             ),
-          );
-        }),
-        TextField(
-          controller: noteController,
-          maxLines: 2,
-          maxLength: 240,
-          decoration: const InputDecoration(labelText: 'Notitie (optioneel)', hintText: 'Bijvoorbeeld: veel geluid om me heen'),
-        ),
-        const SizedBox(height: 10),
-        FilledButton.icon(
-          onPressed: selectedLevel == null ? null : _saveMeasurement,
-          icon: const Icon(Icons.save_outlined),
-          label: const Text('Meting opslaan'),
-        ),
-        const SizedBox(height: 18),
-        _buildPrikkelWeekChart(),
-        const SizedBox(height: 14),
-        _buildPrikkelInzichten(),
-        const SizedBox(height: 18),
-        _buildPrikkelGeschiedenis(),
-        const SizedBox(height: 22),
-        const Text(
-          'Even rust',
-          style: TextStyle(color: _ink, fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(26),
-          decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(23)),
-          child: Column(children: [
-            CircleAvatar(radius: 33, backgroundColor: Colors.white, child: Icon(steps[step].icon, color: _brand, size: 29)),
-            const SizedBox(height: 18),
-            Text('STAP ${step + 1} VAN 3', style: const TextStyle(color: _brand, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 11),
-            Text(steps[step].title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 20),
+            const Text('Mijn prikkelniveau', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Hoeveel prikkels ervaar je op dit moment?', style: TextStyle(color: _muted, height: 1.4)),
+            const SizedBox(height: 13),
+            ...List.generate(5, (index) {
+              final level = index + 1;
+              final selected = selectedLevel == level;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: Semantics(
+                  button: true,
+                  selected: selected,
+                  label: 'Niveau $level: ${prikkelNiveaus[index]}',
+                  child: Material(
+                    color: selected ? _brandPale : Colors.white,
+                    borderRadius: BorderRadius.circular(17),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(17),
+                      onTap: () => setState(() => selectedLevel = level),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(color: selected ? _brand : _line, width: selected ? 2 : 1),
+                        ),
+                        child: Row(children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selected ? _brand : _brandPale,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text('$level', style: TextStyle(color: selected ? Colors.white : _brand, fontWeight: FontWeight.w800, fontSize: 16)),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(child: Text(prikkelNiveaus[index], style: const TextStyle(color: _ink, fontWeight: FontWeight.w600))),
+                          if (selected) const Icon(Icons.check_circle_rounded, color: _brand),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+            TextField(
+              controller: noteController,
+              maxLines: 2,
+              maxLength: 240,
+              decoration: const InputDecoration(
+                labelText: 'Notitie (optioneel)',
+                hintText: 'Bijvoorbeeld: veel geluid om me heen',
+                prefixIcon: Icon(Icons.edit_note_rounded),
+              ),
+            ),
             const SizedBox(height: 10),
-            Text(steps[step].description, textAlign: TextAlign.center, style: const TextStyle(color: _ink, fontSize: 16, height: 1.5)),
-            const SizedBox(height: 23),
-            Row(children: List.generate(3, (index) => Expanded(child: Container(height: 5, margin: EdgeInsets.only(right: index == 2 ? 0 : 7), decoration: BoxDecoration(color: index <= step ? _brand : _line, borderRadius: BorderRadius.circular(5)))))),
+            FilledButton.icon(
+              onPressed: selectedLevel == null ? null : _saveMeasurement,
+              icon: const Icon(Icons.save_outlined),
+              label: const Text('Meting opslaan'),
+            ),
             const SizedBox(height: 22),
-            Row(children: [
-              Expanded(child: OutlinedButton(onPressed: step == 0 ? null : () => setState(() => step--), child: const Text('Vorige'))),
-              const SizedBox(width: 10),
-              Expanded(child: FilledButton(onPressed: () => setState(() => step = step == 2 ? 0 : step + 1), child: Text(step == 2 ? 'Opnieuw' : 'Volgende'))),
-            ]),
-            TextButton(onPressed: () => setState(() => step = 0), child: const Text('Stop met deze oefening')),
-          ]),
+            _buildPrikkelWeekChart(),
+            const SizedBox(height: 14),
+            _buildPrikkelInzichten(),
+            const SizedBox(height: 18),
+            _buildPrikkelGeschiedenis(),
+            const SizedBox(height: 22),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: _brandPale,
+                borderRadius: BorderRadius.circular(23),
+                border: Border.all(color: _brand.withValues(alpha: 0.10)),
+              ),
+              child: Column(children: [
+                Row(children: [
+                  const Icon(Icons.spa_rounded, color: _brand),
+                  const SizedBox(width: 9),
+                  const Expanded(child: Text('Even rust', style: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w800))),
+                  Text('STAP ${step + 1} / 3', style: const TextStyle(color: _brand, fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800)),
+                ]),
+                const SizedBox(height: 17),
+                CircleAvatar(radius: 31, backgroundColor: Colors.white, child: Icon(steps[step].icon, color: _brand, size: 28)),
+                const SizedBox(height: 14),
+                Text(steps[step].title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: 8),
+                Text(steps[step].description, textAlign: TextAlign.center, style: const TextStyle(color: _ink, fontSize: 15, height: 1.5)),
+                const SizedBox(height: 19),
+                Row(children: List.generate(3, (index) => Expanded(child: Container(height: 5, margin: EdgeInsets.only(right: index == 2 ? 0 : 7), decoration: BoxDecoration(color: index <= step ? _brand : _line, borderRadius: BorderRadius.circular(5)))))),
+                const SizedBox(height: 18),
+                Row(children: [
+                  Expanded(child: OutlinedButton(onPressed: step == 0 ? null : () => setState(() => step--), child: const Text('Vorige'))),
+                  const SizedBox(width: 10),
+                  Expanded(child: FilledButton(onPressed: () => setState(() => step = step == 2 ? 0 : step + 1), child: Text(step == 2 ? 'Opnieuw' : 'Volgende'))),
+                ]),
+                TextButton(onPressed: () => setState(() => step = 0), child: const Text('Stop met deze oefening')),
+              ]),
+            ),
+            const SizedBox(height: 13),
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(17),
+                child: Text('Je prikkelniveau is persoonlijk en kan per moment verschillen. Deze meter is bedoeld voor zelfinzicht, niet als medische beoordeling. Je gegevens blijven op dit apparaat.', style: TextStyle(color: _muted, height: 1.45)),
+              ),
+            ),
+            if (widget.controller.storageNotice != null)
+              Padding(padding: const EdgeInsets.only(top: 12), child: StorageNotice(message: widget.controller.storageNotice!)),
+          ],
         ),
-        const SizedBox(height: 12),
-        const Card(child: Padding(padding: EdgeInsets.all(17), child: Text('Je prikkelniveau is persoonlijk en kan per moment verschillen. Deze meter is bedoeld voor zelfinzicht, niet als medische beoordeling. Je gegevens blijven op dit apparaat.', style: TextStyle(color: _muted, height: 1.45)))),
-        if (widget.controller.storageNotice != null)
-          Padding(padding: const EdgeInsets.only(top: 12), child: StorageNotice(message: widget.controller.storageNotice!)),
-      ]),
-    )),
+      ),
+    ),
   );
 }
 
