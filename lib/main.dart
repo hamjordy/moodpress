@@ -24,8 +24,6 @@ const _brandPink = Color(0xFFEC4899);
 const _brandPale = Color(0xFFF0E8FF);
 const _sand = Color(0xFFFFEDF5);
 const _accentCoral = Color(0xFFFF806E);
-const _accentGold = Color(0xFFFFC96B);
-const _accentTeal = Color(0xFF63C7B5);
 const _line = Color(0xFFE8DDF5);
 
 const _backupHeader = 'MOODPRESS_BACKUP_V1\n';
