@@ -3529,54 +3529,168 @@ class NextStepCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(23),
-        decoration: BoxDecoration(color: _brand, borderRadius: BorderRadius.circular(23)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('DIT IS JE VOLGENDE STAP', style: TextStyle(color: Color(0xFFF0E7FF), fontSize: 10, letterSpacing: 1.35, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 17),
-          Text(activity?.title ?? 'Je dag is klaar', style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 7),
-          Text(activity == null ? 'Goed gedaan. Neem de tijd voor jezelf.' : activity!.time + ' uur · ' + (activity!.note.isEmpty ? 'Je kunt dit stap voor stap doen.' : activity!.note), style: const TextStyle(color: Color(0xFFF8F3FF), height: 1.45)),
-          const SizedBox(height: 21),
-          FilledButton.icon(onPressed: openPlan, style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _brand), icon: const Icon(Icons.arrow_forward_rounded), label: const Text('Bekijk mijn planning')),
-        ]),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            BoxShadow(
+              color: _brand.withValues(alpha: 0.16),
+              blurRadius: 22,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.17),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(Icons.next_plan_rounded,
+                      color: Colors.white, size: 19),
+                ),
+                const SizedBox(width: 11),
+                const Text(
+                  'DIT IS JE VOLGENDE STAP',
+                  style: TextStyle(
+                    color: Color(0xFFF0E7FF),
+                    fontSize: 10,
+                    letterSpacing: 1.35,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              activity?.title ?? 'Je dag is klaar',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 25,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              activity == null
+                  ? 'Goed gedaan. Neem de tijd voor jezelf.'
+                  : '${activity!.time} uur · ${activity!.note.isEmpty ? 'Je kunt dit stap voor stap doen.' : activity!.note}',
+              style: const TextStyle(
+                color: Color(0xFFF8F3FF),
+                height: 1.5,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 21),
+            FilledButton.icon(
+              onPressed: openPlan,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: _brand,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: const Text('Bekijk mijn planning'),
+            ),
+          ],
+        ),
       );
 }
 
 class ProgressCard extends StatelessWidget {
-  const ProgressCard({super.key, required this.done, required this.total, required this.progress, required this.openPlan});
+  const ProgressCard({
+    super.key,
+    required this.done,
+    required this.total,
+    required this.progress,
+    required this.openPlan,
+  });
   final int done;
   final int total;
   final double progress;
   final VoidCallback openPlan;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(21),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('JOUW DAG', style: TextStyle(fontSize: 10, letterSpacing: 1.3, fontWeight: FontWeight.w800, color: _muted)),
-            const SizedBox(height: 16),
+  Widget build(BuildContext context) {
+    final safeProgress = progress.clamp(0.0, 1.0);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(21),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: _brandPale,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(Icons.auto_awesome_rounded,
+                      color: _brand, size: 18),
+                ),
+                const SizedBox(width: 11),
+                const Text(
+                  'JOUW DAG',
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: 1.3,
+                    fontWeight: FontWeight.w800,
+                    color: _muted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$done/$total',
+                  style: const TextStyle(
+                    color: _brand,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             LayoutBuilder(
               builder: (context, constraints) {
                 final indicator = SizedBox(
-                  width: 70,
-                  height: 70,
+                  width: 76,
+                  height: 76,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       SizedBox.expand(
                         child: CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 7,
+                          value: safeProgress,
+                          strokeWidth: 8,
+                          strokeCap: StrokeCap.round,
                           backgroundColor: _brandPale,
                           color: _brand,
                         ),
                       ),
                       Text(
-                        (progress * 100).round().toString() + '%',
+                        '${(safeProgress * 100).round()}%',
                         style: const TextStyle(
                           color: _ink,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -3587,44 +3701,60 @@ class ProgressCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      done.toString() + ' van ' + total.toString() + ' gedaan',
+                      '$done van $total gedaan',
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         color: _ink,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     const Text(
                       'Elke stap telt. Ook een kleine stap.',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 );
                 if (constraints.maxWidth < 320) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      indicator,
-                      const SizedBox(height: 12),
-                      details,
-                    ],
+                    children: [indicator, const SizedBox(height: 13), details],
                   );
                 }
                 return Row(
                   children: [
                     indicator,
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 16),
                     Expanded(child: details),
                   ],
                 );
               },
             ),
-            const SizedBox(height: 12),
-            TextButton.icon(onPressed: openPlan, icon: const Icon(Icons.list_alt_outlined), label: const Text('Mijn weekplanning')),
-          ]),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LinearProgressIndicator(
+                value: safeProgress,
+                minHeight: 6,
+                backgroundColor: _brandPale,
+                color: _brand,
+              ),
+            ),
+            const SizedBox(height: 9),
+            TextButton.icon(
+              onPressed: openPlan,
+              icon: const Icon(Icons.calendar_month_rounded, size: 17),
+              label: const Text('Mijn weekplanning'),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class FeelingChoice extends StatelessWidget {
