@@ -3380,13 +3380,34 @@ class WeekOverviewCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: 4,
             children: [
-              const Text(
-                'Deze week',
-                style: TextStyle(
-                  color: _ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFF0E9FF), Color(0xFFFFEEF5)],
+                      ),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.date_range_rounded,
+                      color: _brand,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'Deze week',
+                    style: TextStyle(
+                      color: _ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
               TextButton(
                 onPressed: () => onOpenDay(today),
@@ -3511,6 +3532,16 @@ class _WeekOverviewDay extends StatelessWidget {
                   Text(
                     '$done/${activities.length}',
                     style: const TextStyle(color: _muted, fontSize: 9),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: done / activities.length,
+                      minHeight: 4,
+                      backgroundColor: _brand.withValues(alpha: 0.12),
+                      color: isToday ? _brand : const Color(0xFF8A72C7),
+                    ),
                   ),
                 ],
               ],
