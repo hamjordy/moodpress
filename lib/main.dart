@@ -2260,7 +2260,7 @@ class MoodPressApp extends StatelessWidget {
           textTheme: const TextTheme(
             headlineLarge: TextStyle(color: _ink, fontSize: 31, fontWeight: FontWeight.w800, letterSpacing: -0.9, height: 1.12),
             headlineMedium: TextStyle(color: _ink, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.55, height: 1.18),
-            titleLarge: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w750, letterSpacing: -0.2),
+            titleLarge: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.2),
             titleMedium: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w700),
             bodyLarge: TextStyle(color: _ink, fontSize: 16, height: 1.5),
             bodyMedium: TextStyle(color: _muted, fontSize: 14, height: 1.5),
