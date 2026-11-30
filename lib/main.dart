@@ -3696,10 +3696,12 @@ class ProgressCard extends StatelessWidget {
             const SizedBox(height: 18),
             LayoutBuilder(
               builder: (context, constraints) {
-                final indicator = SizedBox(
-                  width: 76,
-                  height: 76,
-                  child: Stack(
+                final indicator = Semantics(
+                  label: 'Dagvoortgang: ${(safeProgress * 100).round()} procent',
+                  child: SizedBox(
+                    width: 76,
+                    height: 76,
+                    child: Stack(
                     alignment: Alignment.center,
                     children: [
                       SizedBox.expand(
@@ -3720,6 +3722,7 @@ class ProgressCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                    ),
                   ),
                 );
                 final details = Column(
@@ -3734,9 +3737,15 @@ class ProgressCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    const Text(
-                      'Elke stap telt. Ook een kleine stap.',
-                      style: TextStyle(
+                    Text(
+                      total == 0
+                          ? 'Je kunt rustig beginnen wanneer jij er klaar voor bent.'
+                          : done >= total
+                              ? 'Mooi gedaan. Je hebt alles afgerond!'
+                              : done == 0
+                                  ? 'Begin op jouw tempo. Elke stap telt.'
+                                  : 'Je bent onderweg. Elke stap telt.',
+                      style: const TextStyle(
                         color: _muted,
                         fontSize: 12,
                         height: 1.4,
