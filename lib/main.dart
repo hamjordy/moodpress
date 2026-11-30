@@ -7349,84 +7349,140 @@ class RustplanPage extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(18)),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_brand, Color(0xFF8154C8), Color(0xFFE36A91)],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(color: _brand.withValues(alpha: 0.16), blurRadius: 22, offset: const Offset(0, 9)),
+            ],
+          ),
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.spa_outlined, color: _brand, size: 26),
-              SizedBox(width: 12),
-              Expanded(child: Text(
-                'Maak je eigen lijst met kleine dingen die voor jou prettig werken. Je kunt je rustplan op elk moment aanpassen.',
-                style: TextStyle(color: _ink, height: 1.45),
+              DecoratedBox(
+                decoration: BoxDecoration(color: Color(0x33FFFFFF), borderRadius: BorderRadius.all(Radius.circular(15))),
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(Icons.spa_rounded, color: Colors.white, size: 28),
+                ),
+              ),
+              SizedBox(width: 14),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('JOUW PERSOONLIJKE RUSTPLAN', style: TextStyle(color: Color(0xFFEEDFFF), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                  SizedBox(height: 7),
+                  Text('Kleine momenten van rust', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 6),
+                  Text('Wat helpt jou om op adem te komen? Bewaar het hier, zodat je het makkelijk kunt terugvinden.', style: TextStyle(color: Colors.white, height: 1.45)),
+                ],
               )),
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            const Expanded(child: Text('Mijn rustideeën', style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w800))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(30)),
+              child: Text(
+                controller.rustplanActiviteiten.length.toString() + (controller.rustplanActiviteiten.length == 1 ? ' idee' : ' ideeën'),
+                style: const TextStyle(color: _brand, fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         if (controller.rustplanActiviteiten.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _line),
+            ),
             child: const Column(
               children: [
-                Icon(Icons.self_improvement_outlined, color: _brand, size: 38),
-                SizedBox(height: 10),
-                Text('Je rustplan is nog leeg', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700)),
-                SizedBox(height: 6),
+                Icon(Icons.self_improvement_rounded, color: _brand, size: 42),
+                SizedBox(height: 12),
+                Text('Je rustplan is nog leeg', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800)),
+                SizedBox(height: 7),
                 Text(
-                  'Voeg bijvoorbeeld een rustige activiteit, een fijne plek of iemand die je kunt bellen toe.',
+                  'Voeg iets toe dat jou helpt ontspannen, zoals een rustige activiteit, een fijne plek of iemand die je kunt bellen.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, height: 1.4),
+                  style: TextStyle(color: _muted, height: 1.45),
                 ),
               ],
             ),
           )
-        else ...[
-          Text(
-            controller.rustplanActiviteiten.length.toString() +
-                (controller.rustplanActiviteiten.length == 1 ? ' idee voor rust' : ' ideeën voor rust'),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
+        else
           ...controller.rustplanActiviteiten.map((item) => Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: const CircleAvatar(backgroundColor: _brandPale, child: Icon(Icons.spa_outlined, color: _brand)),
-              title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.category, style: const TextStyle(color: _brand, fontWeight: FontWeight.w600)),
-                    if (item.description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(item.description),
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+                leading: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [_brandPale, Color(0xFFFFE8F0)]),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Icon(Icons.spa_rounded, color: _brand),
+                ),
+                title: Text(item.title, style: const TextStyle(color: _ink, fontWeight: FontWeight.w800)),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.category, style: const TextStyle(color: _brand, fontWeight: FontWeight.w700)),
+                      if (item.description.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text(item.description, style: const TextStyle(color: _muted, height: 1.4)),
+                      ],
                     ],
+                  ),
+                ),
+                isThreeLine: item.description.isNotEmpty,
+                trailing: PopupMenuButton<String>(
+                  tooltip: 'Acties voor ' + item.title,
+                  onSelected: (value) {
+                    if (value == 'edit') _edit(context, existing: item);
+                    if (value == 'delete') _delete(context, item);
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Bewerken')),
+                    PopupMenuItem(value: 'delete', child: Text('Verwijderen')),
                   ],
                 ),
               ),
-              isThreeLine: item.description.isNotEmpty,
-              trailing: PopupMenuButton<String>(
-                tooltip: 'Acties voor ' + item.title,
-                onSelected: (value) {
-                  if (value == 'edit') _edit(context, existing: item);
-                  if (value == 'delete') _delete(context, item);
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Bewerken')),
-                  PopupMenuItem(value: 'delete', child: Text('Verwijderen')),
-                ],
-              ),
             ),
           )),
-        ],
-        const SizedBox(height: 12),
-        const Text(
-          'Dit rustplan is bedoeld als persoonlijke geheugensteun. Het vervangt geen hulp of afspraken met je begeleider.',
-          style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: _brandPale.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(16)),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.favorite_outline_rounded, color: _brand, size: 19),
+              SizedBox(width: 10),
+              Expanded(child: Text(
+                'Dit rustplan is jouw persoonlijke geheugensteun. Het vervangt geen hulp of afspraken met je begeleider.',
+                style: TextStyle(color: _muted, fontSize: 12, height: 1.45),
+              )),
+            ],
+          ),
         ),
       ],
     ),
