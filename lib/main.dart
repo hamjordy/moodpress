@@ -8559,7 +8559,47 @@ class StorageNotice extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Container(width: double.infinity, padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: const Color(0xFFFFF2E6), borderRadius: BorderRadius.circular(13)), child: Text(message, style: const TextStyle(color: _ink, fontSize: 12, height: 1.4)));
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF7ED),
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: const Color(0xFFF5D8B8)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE8CC),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                Icons.shield_outlined,
+                color: Color(0xFF9A571C),
+                size: 19,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                label: 'Informatie over opslag en privacy',
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 class SmallDisclaimer extends StatelessWidget {
