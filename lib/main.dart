@@ -8147,19 +8147,83 @@ class SupportCard extends StatelessWidget {
   final VoidCallback edit;
 
   @override
-  Widget build(BuildContext context) => Card(child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(color: _brandPale, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: _brand)),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: _ink, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text(value.isEmpty ? 'Nog niet ingevuld' : value, style: const TextStyle(color: _muted, fontSize: 13, height: 1.35)),
-          ])),
-          IconButton(tooltip: 'Aanpassen', onPressed: edit, icon: const Icon(Icons.edit_outlined, color: _brand)),
-        ]),
-      ));
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(17),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _brand.withValues(alpha: 0.16),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: Colors.white, size: 23),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(
+                      color: _ink, fontWeight: FontWeight.w800, fontSize: 15,
+                    )),
+                    const SizedBox(height: 6),
+                    Text(
+                      value.isEmpty ? 'Nog niet ingevuld' : value,
+                      style: TextStyle(
+                        color: value.isEmpty ? _muted : _ink,
+                        fontSize: 13,
+                        height: 1.45,
+                        fontStyle: value.isEmpty ? FontStyle.italic : FontStyle.normal,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: _brandPale,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'PERSOONLIJKE STEUN',
+                        style: TextStyle(
+                          color: _brand, fontSize: 9, fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
+                tooltip: 'Aanpassen',
+                onPressed: edit,
+                style: IconButton.styleFrom(
+                  foregroundColor: _brand,
+                  backgroundColor: _brandPale,
+                ),
+                icon: const Icon(Icons.edit_rounded, size: 19),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 Future<void> editSupport(BuildContext context, MoodPressController controller, String key, String title) async {
