@@ -3657,15 +3657,6 @@ class ProgressCard extends StatelessWidget {
                     color: _muted,
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  '$done/$total',
-                  style: const TextStyle(
-                    color: _brand,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 18),
