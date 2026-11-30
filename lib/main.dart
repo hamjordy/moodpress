@@ -3562,13 +3562,16 @@ class NextStepCard extends StatelessWidget {
                       color: Colors.white, size: 19),
                 ),
                 const SizedBox(width: 11),
-                const Text(
-                  'DIT IS JE VOLGENDE STAP',
-                  style: TextStyle(
-                    color: Color(0xFFF0E7FF),
-                    fontSize: 10,
-                    letterSpacing: 1.35,
-                    fontWeight: FontWeight.w800,
+                const Expanded(
+                  child: Text(
+                    'DIT IS JE VOLGENDE STAP',
+                    softWrap: true,
+                    style: TextStyle(
+                      color: Color(0xFFF0E7FF),
+                      fontSize: 10,
+                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
