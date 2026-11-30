@@ -2472,10 +2472,17 @@ class MoodPressWelcomeScreen extends StatelessWidget {
                         width: 76,
                         height: 76,
                         decoration: BoxDecoration(
-                          color: _brandPale,
-                          borderRadius: BorderRadius.circular(24),
+                          gradient: const LinearGradient(
+                            colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D), Color(0xFFE98272)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(26),
+                          boxShadow: [
+                            BoxShadow(color: _brand.withValues(alpha: 0.22), blurRadius: 24, offset: Offset(0, 10)),
+                          ],
                         ),
-                        child: const Icon(Icons.spa_rounded, color: _brand, size: 40),
+                        child: const Icon(Icons.spa_rounded, color: Colors.white, size: 40),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -7765,6 +7772,31 @@ class SettingsPage extends StatelessWidget {
         title: 'Instellingen',
         subtitle: 'Pas MoodPress aan op wat prettig werkt voor jou.',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.tune_rounded, color: Colors.white, size: 28),
+                SizedBox(height: 14),
+                Text('JOUW MOODPRESS', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+                SizedBox(height: 5),
+                Text('Instellingen die bij jou passen', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.15)),
+                SizedBox(height: 7),
+                Text('Maak de app rustiger, duidelijker en prettiger in gebruik.', style: TextStyle(color: Colors.white, height: 1.4)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(19),
