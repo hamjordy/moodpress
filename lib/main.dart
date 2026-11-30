@@ -23,6 +23,9 @@ const _brandBright = Color(0xFFA72FF5);
 const _brandPink = Color(0xFFEC4899);
 const _brandPale = Color(0xFFF0E8FF);
 const _sand = Color(0xFFFFEDF5);
+const _accentCoral = Color(0xFFFF806E);
+const _accentGold = Color(0xFFFFC96B);
+const _accentTeal = Color(0xFF63C7B5);
 const _line = Color(0xFFE8DDF5);
 
 const _backupHeader = 'MOODPRESS_BACKUP_V1\n';
@@ -2253,12 +2256,57 @@ class MoodPressApp extends StatelessWidget {
           colorScheme: scheme,
           scaffoldBackgroundColor: _paper,
           fontFamily: 'Arial',
+          visualDensity: VisualDensity.standard,
           textTheme: const TextTheme(
-            headlineLarge: TextStyle(color: _ink, fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.6),
-            headlineMedium: TextStyle(color: _ink, fontSize: 24, fontWeight: FontWeight.w700),
-            titleLarge: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w700),
-            bodyLarge: TextStyle(color: _ink, fontSize: 16, height: 1.45),
-            bodyMedium: TextStyle(color: _muted, fontSize: 14, height: 1.45),
+            headlineLarge: TextStyle(color: _ink, fontSize: 31, fontWeight: FontWeight.w800, letterSpacing: -0.9, height: 1.12),
+            headlineMedium: TextStyle(color: _ink, fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.55, height: 1.18),
+            titleLarge: TextStyle(color: _ink, fontSize: 19, fontWeight: FontWeight.w750, letterSpacing: -0.2),
+            titleMedium: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w700),
+            bodyLarge: TextStyle(color: _ink, fontSize: 16, height: 1.5),
+            bodyMedium: TextStyle(color: _muted, fontSize: 14, height: 1.5),
+            labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.1),
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: const BorderSide(color: _line, width: 1),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: _brand,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _brand,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              side: const BorderSide(color: _line, width: 1.2),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+          dividerTheme: const DividerThemeData(color: _line, thickness: 1, space: 24),
+          bottomSheetTheme: const BottomSheetThemeData(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            showDragHandle: true,
+          ),
+          snackBarTheme: SnackBarThemeData(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: _ink,
+            contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
@@ -2789,16 +2837,24 @@ class BrandMark extends StatelessWidget {
           height: 38,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [_brandBright, _brandDark],
+              colors: [_brandDark, _brandBright, _brandPink, _accentCoral],
+              stops: [0, 0.38, 0.76, 1],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: _brand.withValues(alpha: 0.20),
+                blurRadius: 18,
+                offset: const Offset(0, 7),
+              ),
+            ],
           ),
-          child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 23),
+          child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 24),
         ),
-        const SizedBox(width: 10),
-        const Text('moodpress', style: TextStyle(color: _ink, fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+        const SizedBox(width: 11),
+        const Text('moodpress', style: TextStyle(color: _ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
       ]);
 }
 
