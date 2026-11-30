@@ -7150,8 +7150,15 @@ class _DagboekPageState extends State<DagboekPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(color: _line),
+              boxShadow: [
+                BoxShadow(
+                  color: _brandDark.withValues(alpha: 0.055),
+                  blurRadius: 24,
+                  offset: const Offset(0, 9),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -7167,6 +7174,15 @@ class _DagboekPageState extends State<DagboekPage> {
                   children: _feelings.map((feeling) => ChoiceChip(
                     label: Text(feeling),
                     selected: _feeling == feeling,
+                    selectedColor: _brandPale,
+                    side: BorderSide(
+                      color: _feeling == feeling ? _brand : _line,
+                      width: _feeling == feeling ? 1.4 : 1,
+                    ),
+                    labelStyle: TextStyle(
+                      color: _feeling == feeling ? _brandDark : _muted,
+                      fontWeight: _feeling == feeling ? FontWeight.w700 : FontWeight.w500,
+                    ),
                     onSelected: (_) => setState(() => _feeling = feeling),
                   )).toList(),
                 ),
@@ -7186,10 +7202,24 @@ class _DagboekPageState extends State<DagboekPage> {
                   minLines: 5,
                   maxLines: 12,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Vandaag voelde ik mij…',
                     alignLabelWithHint: true,
-                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: _paper,
+                    contentPadding: const EdgeInsets.all(16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _brand, width: 1.6),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -7214,11 +7244,30 @@ class _DagboekPageState extends State<DagboekPage> {
             ),
           ),
           const SizedBox(height: 22),
-          Text(
-            'Eerdere notities',
-            style: Theme.of(context).textTheme.titleLarge,
+          Row(
+            children: [
+              const Icon(Icons.auto_stories_rounded, color: _brand, size: 21),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Eerdere notities',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: _ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                widget.controller.dagboekNotities.length.toString(),
+                style: const TextStyle(
+                  color: _brand,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (widget.controller.dagboekNotities.isEmpty)
             const Text(
               'Je hebt nog geen dagboeknotities. Je notities verschijnen hier nadat je ze opslaat.',
