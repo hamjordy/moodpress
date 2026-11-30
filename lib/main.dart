@@ -5122,17 +5122,29 @@ class ActivityCard extends StatelessWidget {
   final Widget reorderHandle;
 
   Widget _timeBadge() => Container(
-        width: activity.endTime.isNotEmpty ? 112 : 55,
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        constraints: const BoxConstraints(minWidth: 58, maxWidth: 126),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
         decoration: BoxDecoration(
-          color: _brandPale,
-          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            colors: activity.done
+                ? [const Color(0xFFEAF5EF), const Color(0xFFF2F8F4)]
+                : [const Color(0xFFF0EAFE), const Color(0xFFFFF0F6)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(
+            color: activity.done
+                ? const Color(0xFFD4EBDD)
+                : _brand.withValues(alpha: 0.10),
+          ),
         ),
         child: Text(
           activity.time.isEmpty && activity.endTime.isEmpty ? '—' : activityTimeLabel(activity),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: _brand,
+          softWrap: true,
+          style: TextStyle(
+            color: activity.done ? const Color(0xFF397B58) : _brand,
             fontWeight: FontWeight.w800,
             fontSize: 12,
           ),
@@ -5205,18 +5217,36 @@ class ActivityCard extends StatelessWidget {
           ),
           if (activity.steps.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(
-              'Stappen: ' +
-                  completedSteps.toString() +
-                  ' van ' +
-                  activity.steps.length.toString() +
-                  ' klaar',
-              style: const TextStyle(
-                color: _brand,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            Row(
+              children: [
+                const Icon(Icons.checklist_rounded, size: 15, color: _brand),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Stappen: ' + completedSteps.toString() + ' van ' +
+                        activity.steps.length.toString() + ' klaar',
+                    style: const TextStyle(
+                      color: _brand,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LinearProgressIndicator(
+                value: activity.steps.isEmpty
+                    ? 0
+                    : completedSteps / activity.steps.length,
+                minHeight: 5,
+                backgroundColor: _brandPale,
+                valueColor: const AlwaysStoppedAnimation<Color>(_brand),
               ),
             ),
+            const SizedBox(height: 5),
             for (var index = 0; index < activity.steps.length; index++)
               Row(
                 children: [
@@ -5302,7 +5332,16 @@ class ActivityCard extends StatelessWidget {
     final completedSteps = activity.stepDone.where((value) => value).length;
 
     return Card(
-      child: Padding(
+      color: activity.done ? const Color(0xFFFBFDFB) : Colors.white,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: activity.done
+                ? const Color(0xFFDCEDE2)
+                : _line.withValues(alpha: 0.75),
+          ),
+        ),
         padding: const EdgeInsets.all(16),
         child: LayoutBuilder(
           builder: (context, constraints) {
