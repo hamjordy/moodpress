@@ -2648,42 +2648,95 @@ class _MoodPressShellState extends State<MoodPressShell> {
       context: context,
       showDragHandle: true,
       backgroundColor: Colors.white,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(12, 4, 12, 10),
-                child: Text(
-                  'Meer in MoodPress',
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+              Container(
+                padding: const EdgeInsets.fromLTRB(17, 15, 17, 16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF2ECFF), Color(0xFFFFF0F5), Color(0xFFFFF5EC)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _line.withValues(alpha: 0.8)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: _brand, size: 22),
+                    SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'JOUW MOODPRESS',
+                            style: TextStyle(
+                              color: _brand,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Meer in MoodPress',
+                            style: TextStyle(
+                              color: _ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 12),
               for (final index in const [3, 4, 5, 6])
-                ListTile(
-                  leading: Icon(
-                    icons[index],
-                    color: selected == index ? _brand : _muted,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                    leading: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: selected == index ? _brandPale : _paper,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        icons[index],
+                        color: selected == index ? _brand : _muted,
+                      ),
+                    ),
+                    title: Text(
+                      labels[index],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _ink,
+                        fontWeight: selected == index ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                    trailing: Icon(
+                      selected == index ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+                      color: selected == index ? _brand : _muted,
+                    ),
+                    selected: selected == index,
+                    selectedTileColor: _brandPale.withValues(alpha: 0.55),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    onTap: () => Navigator.of(sheetContext).pop(index),
                   ),
-                  title: Text(
-                    labels[index],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: selected == index
-                      ? const Icon(Icons.check_circle_rounded, color: _brand)
-                      : null,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onTap: () => Navigator.of(sheetContext).pop(index),
                 ),
             ],
           ),
