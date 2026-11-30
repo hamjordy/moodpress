@@ -3054,50 +3054,86 @@ class TodayPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const BrandMark(),
-          const SizedBox(height: 25),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            width: double.infinity,
+            padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: _line),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF3F247D),
+                  Color(0xFF7048C6),
+                  Color(0xFFB65AAB),
+                  Color(0xFFE98283),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                  color: _brand.withValues(alpha: 0.18),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.calendar_today_outlined, size: 16, color: _brand),
-                const SizedBox(width: 9),
-                Flexible(
-                  child: Semantics(
-                    label: 'Vandaag, $todayLabel',
-                    child: Text(
-                      todayLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                const BrandMark(),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.calendar_today_outlined, size: 14, color: Colors.white),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Semantics(
+                          label: 'Vandaag, $todayLabel',
+                          child: Text(
+                            todayLabel,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    greeting + '.',
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                      color: Colors.white,
+                      fontSize: 34,
                     ),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                const Text(
+                  'We doen het rustig aan. Eén ding tegelijk.',
+                  style: TextStyle(
+                    color: Color(0xFFF9F2FF),
+                    fontSize: 15,
+                    height: 1.45,
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 19),
-          Semantics(
-            header: true,
-            child: Text(
-              greeting + '.',
-              style: Theme.of(context).textTheme.headlineLarge,
-            ),
-          ),
-          const SizedBox(height: 7),
-          const Text(
-            'We doen het rustig aan. Eén ding tegelijk.',
-            style: TextStyle(color: _muted, fontSize: 16, height: 1.4),
           ),
           const SizedBox(height: 25),
           LayoutBuilder(
