@@ -7836,6 +7836,38 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
+            decoration: BoxDecoration(
+              color: _brandPale,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _brand.withValues(alpha: 0.10)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.spa_outlined, color: _brand, size: 23),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Maak MoodPress eigen', style: TextStyle(
+                        color: _ink, fontWeight: FontWeight.w800, fontSize: 15,
+                      )),
+                      SizedBox(height: 4),
+                      Text(
+                        'Je kunt deze keuzes later altijd aanpassen. Kies wat op dit moment prettig voelt.',
+                        style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(19),
@@ -7850,6 +7882,15 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 15),
                 SegmentedButton<double>(
                   showSelectedIcon: false,
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.comfortable,
+                    textStyle: const WidgetStatePropertyAll(
+                      TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
                   segments: const [
                     ButtonSegment(value: 1.0, label: Text('Normaal')),
                     ButtonSegment(value: 1.15, label: Text('Groter')),
