@@ -5196,11 +5196,26 @@ class ActivityCard extends StatelessWidget {
                   ),
                 ],
                 if (activity.note.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text(
-                      activity.note,
-                      style: const TextStyle(color: _muted, fontSize: 13),
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 9),
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: _brandPale.withValues(alpha: 0.42),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.notes_rounded, size: 15, color: _brand),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            activity.note,
+                            style: const TextStyle(color: _muted, fontSize: 13, height: 1.4),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 const SizedBox(height: 7),
@@ -5248,23 +5263,46 @@ class ActivityCard extends StatelessWidget {
             ),
             const SizedBox(height: 5),
             for (var index = 0; index < activity.steps.length; index++)
-              Row(
-                children: [
-                  Checkbox(
-                    value: index < activity.stepDone.length
-                        ? activity.stepDone[index]
-                        : false,
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onChanged: (_) => toggleStep(index),
+              Container(
+                margin: const EdgeInsets.only(bottom: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: index < activity.stepDone.length && activity.stepDone[index]
+                      ? const Color(0xFFEAF5EF)
+                      : const Color(0xFFF8F6FC),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: index < activity.stepDone.length && activity.stepDone[index]
+                        ? const Color(0xFFDCEDE2)
+                        : _line.withValues(alpha: 0.55),
                   ),
-                  Expanded(
-                    child: Text(
-                      activity.steps[index],
-                      style: const TextStyle(color: _ink, fontSize: 13),
+                ),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: index < activity.stepDone.length
+                          ? activity.stepDone[index]
+                          : false,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onChanged: (_) => toggleStep(index),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: Text(
+                        activity.steps[index],
+                        style: TextStyle(
+                          color: index < activity.stepDone.length && activity.stepDone[index]
+                              ? _muted
+                              : _ink,
+                          fontSize: 13,
+                          decoration: index < activity.stepDone.length && activity.stepDone[index]
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ],
         ],
@@ -5287,17 +5325,24 @@ class ActivityCard extends StatelessWidget {
         enabled: speechEnabled,
       );
 
-  Widget _completionButton() => IconButton(
+  Widget _completionButton() => IconButton.filledTonal(
         tooltip: activity.done ? 'Niet afgerond' : 'Markeer als afgerond',
         onPressed: toggle,
+        style: IconButton.styleFrom(
+          backgroundColor: activity.done
+              ? const Color(0xFFE4F2E9)
+              : _brandPale.withValues(alpha: 0.72),
+          foregroundColor: activity.done ? const Color(0xFF397B58) : _brand,
+        ),
         icon: Icon(
-          activity.done ? Icons.check_circle : Icons.circle_outlined,
-          color: activity.done ? _brand : _muted,
+          activity.done ? Icons.check_rounded : Icons.circle_outlined,
         ),
       );
 
   Widget _moreMenu() => PopupMenuButton<String>(
         tooltip: 'Meer opties',
+        icon: const Icon(Icons.more_horiz_rounded),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onSelected: (choice) {
           if (choice == 'edit') edit();
           if (choice == 'copy') copy();
