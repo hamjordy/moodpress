@@ -3852,6 +3852,114 @@ class _PlanningPageState extends State<PlanningPage> {
     super.dispose();
   }
 
+  Widget _buildPlanningHero() {
+    final dates = _showWeek
+        ? List<DateTime>.generate(7, (index) => _weekStart.add(Duration(days: index)))
+        : <DateTime>[widget.controller.selectedDate];
+    final activities = dates.expand((date) => widget.controller.activitiesFor(date)).toList();
+    final completed = activities.where((activity) => activity.done).length;
+    final total = activities.length;
+    final progress = total == 0 ? 0.0 : completed / total;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(color: _brand.withValues(alpha: 0.16), blurRadius: 22, offset: const Offset(0, 9)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.17), borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 23),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('JOUW DAG, JOUW TEMPO', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.15)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(30)),
+                child: Text(_showWeek ? 'DEZE WEEK' : 'GESELECTEERDE DAG', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          Text(_showWeek ? 'Rust en overzicht' : 'Stap voor stap', style: const TextStyle(color: Colors.white, fontSize: 25, height: 1.12, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(
+            _showWeek ? 'Bekijk wat er aankomt. Je hoeft niet alles tegelijk te doen.' : 'Focus op wat vandaag belangrijk is. De rest komt later.',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 13, height: 1.45),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(child: _planningHeroStat(total.toString(), total == 1 ? 'activiteit' : 'activiteiten', Icons.event_note_rounded)),
+              const SizedBox(width: 10),
+              Expanded(child: _planningHeroStat(completed.toString(), 'afgerond', Icons.check_circle_outline_rounded)),
+              const SizedBox(width: 10),
+              Expanded(child: _planningHeroStat((total - completed).toString(), 'te gaan', Icons.hourglass_bottom_rounded)),
+            ],
+          ),
+          if (total > 0) ...[
+            const SizedBox(height: 15),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                backgroundColor: Colors.white.withValues(alpha: 0.23),
+                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              progressPercentageLabel(progress),
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String progressPercentageLabel(double progress) =>
+      (progress * 100).round().toString() + '% van je activiteiten afgerond';
+
+  Widget _planningHeroStat(String value, String label, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.white.withValues(alpha: 0.92), size: 16),
+          const SizedBox(height: 6),
+          Text(value, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.86), fontSize: 10, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => PageFrame(
         title: 'Mijn planning',
@@ -3883,6 +3991,7 @@ class _PlanningPageState extends State<PlanningPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _buildPlanningHero(),
             TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
