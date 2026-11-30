@@ -6706,21 +6706,113 @@ class SupportPage extends StatelessWidget {
         title: 'Mijn steun',
         subtitle: 'Zet hier wat jou helpt als een dag moeilijk voelt.',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(width: double.infinity, padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: _sand, borderRadius: BorderRadius.circular(18)), child: const Text('Je hoeft het niet alleen te doen. Je mag om hulp vragen en je eigen tempo volgen.', style: TextStyle(color: _ink, fontWeight: FontWeight.w600))),
-          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_brandDark, _brand, _brandPink],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: _brand.withValues(alpha: 0.16),
+                  blurRadius: 22,
+                  offset: const Offset(0, 9),
+                ),
+              ],
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.favorite_rounded, color: Colors.white, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'JOUW STEUNNETWERK',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ]),
+                SizedBox(height: 12),
+                Text(
+                  'Je hoeft het niet alleen te doen.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 7),
+                Text(
+                  'Leg alvast vast wat jou helpt. Je mag om hulp vragen en je eigen tempo volgen.',
+                  style: TextStyle(color: Colors.white, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Mensen en plekken die jou helpen',
+            style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Jij bepaalt wat je hier invult en wanneer je het aanpast.',
+            style: TextStyle(color: _muted, fontSize: 13, height: 1.4),
+          ),
+          const SizedBox(height: 13),
           SupportCard(title: 'Als ik vastloop', value: controller.support['help'] ?? '', icon: Icons.pan_tool_outlined, edit: () => editSupport(context, controller, 'help', 'Als ik vastloop')),
           const SizedBox(height: 10),
           SupportCard(title: 'Een plek waar ik rust vind', value: controller.support['place'] ?? '', icon: Icons.home_outlined, edit: () => editSupport(context, controller, 'place', 'Een plek waar ik rust vind')),
           const SizedBox(height: 10),
           SupportCard(title: 'Iemand die mij kan helpen', value: (controller.support['person'] ?? '').isEmpty ? 'Nog niet ingevuld' : controller.support['person']!, icon: Icons.people_outline, edit: () => editSupport(context, controller, 'person', 'Iemand die mij kan helpen')),
-          const SizedBox(height: 22),
-          const Text('Wat kun je doen als het te veel wordt?', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          const SimpleStep(number: '1', text: 'Ga naar een plek die voor jou rustig en veilig voelt.'),
-          const SimpleStep(number: '2', text: 'Kies één ding. De rest kan wachten.'),
-          const SimpleStep(number: '3', text: 'Vraag iemand die je vertrouwt om hulp.'),
+          const SizedBox(height: 24),
+          const Text(
+            'Als het even te veel wordt',
+            style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 11),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 17, 16, 8),
+              child: Column(children: [
+                SimpleStep(number: '1', text: 'Ga naar een plek die voor jou rustig en veilig voelt.'),
+                SimpleStep(number: '2', text: 'Kies één ding. De rest kan wachten.'),
+                SimpleStep(number: '3', text: 'Vraag iemand die je vertrouwt om hulp.'),
+              ]),
+            ),
+          ),
           const SizedBox(height: 13),
-          const Text('Bij direct gevaar: bel 112 of vraag iemand in de buurt om direct hulp te halen.', style: TextStyle(color: _muted, fontSize: 12, height: 1.45)),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF2E6),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: const Color(0xFFFFD8B5)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline_rounded, color: Color(0xFF9A531D), size: 19),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Bij direct gevaar: bel 112 of vraag iemand in de buurt om direct hulp te halen.',
+                    style: TextStyle(color: _ink, fontSize: 12, height: 1.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (controller.storageNotice != null) Padding(padding: const EdgeInsets.only(top: 12), child: StorageNotice(message: controller.storageNotice!)),
           const SizedBox(height: 18),
           const SmallDisclaimer(),
