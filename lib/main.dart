@@ -215,6 +215,7 @@ class DayActivity {
     this.repeatWeekdays = const <int>[],
     this.repeatUntil,
     this.endTime = '',
+    this.medicationReminderMinutes = const <int>[15, 5, 0],
   });
 
   final String id;
@@ -235,6 +236,7 @@ class DayActivity {
   String repeat;
   List<int> repeatWeekdays;
   String? repeatUntil;
+  List<int> medicationReminderMinutes;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -255,6 +257,7 @@ class DayActivity {
         'repeat': repeat,
         'repeatWeekdays': repeatWeekdays,
         'repeatUntil': repeatUntil,
+        'medicationReminderMinutes': medicationReminderMinutes,
       };
 
   factory DayActivity.fromJson(Map<String, dynamic> json) {
@@ -294,6 +297,13 @@ class DayActivity {
       repeat: json['repeat'] is String ? json['repeat'] as String : 'none',
       repeatWeekdays: json['repeatWeekdays'] is List ? (json['repeatWeekdays'] as List).whereType<int>().where((day) => day >= 1 && day <= 7).toList() : <int>[],
       repeatUntil: json['repeatUntil'] is String ? json['repeatUntil'] as String : null,
+      medicationReminderMinutes: json['medicationReminderMinutes'] is List
+          ? (json['medicationReminderMinutes'] as List)
+              .whereType<int>()
+              .where((minutes) => const [0, 5, 10, 15, 30].contains(minutes))
+              .toSet()
+              .toList()
+          : const <int>[15, 5, 0],
     );
   }
 
@@ -323,6 +333,7 @@ class DayActivity {
         repeat: repeat,
         repeatWeekdays: List<int>.from(repeatWeekdays),
         repeatUntil: repeatUntil,
+        medicationReminderMinutes: List<int>.from(medicationReminderMinutes),
       );
 }
 
@@ -1482,7 +1493,12 @@ List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
     final day = firstDay.add(Duration(days: dayOffset));
     for (final activity in activitiesFor(day)) {
       if (activity.done) continue;
-      for (final minutesBefore in const [15, 5, 0]) {
+      final isMedication = activity.symbol == '💊' ||
+          activity.title.toLowerCase().contains('medicatie');
+      final reminderOffsets = isMedication
+          ? (activity.medicationReminderMinutes.toSet().toList()..sort((a, b) => b.compareTo(a)))
+          : const [15, 5, 0];
+      for (final minutesBefore in reminderOffsets) {
         final reminderAt = activityReminderDateTime(day, activity.time, minutesBefore);
         if (reminderAt == null ||
             !reminderAt.isAfter(now.add(const Duration(seconds: 20)))) {
@@ -1496,8 +1512,7 @@ List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
           activityId: activity.id,
           scheduledAt: reminderAt,
           minutesBefore: minutesBefore,
-          isMedication: activity.symbol == '💊' ||
-              activity.title.toLowerCase().contains('medicatie'),
+          isMedication: isMedication,
         ));
         if (entries.length >= maxNotifications) return entries;
       }
@@ -1550,7 +1565,9 @@ class MoodPressNotificationService {
     for (final entry in entries) {
       final body = entry.isMedication
           ? switch (entry.minutesBefore) {
+              30 => 'Over 30 minuten is het tijd voor je geplande medicatie.',
               15 => 'Over 15 minuten is het tijd voor je geplande medicatie.',
+              10 => 'Over 10 minuten is het tijd voor je geplande medicatie.',
               5 => 'Over 5 minuten is het tijd voor je geplande medicatie.',
               _ => 'Het is tijd voor je geplande medicatie. Volg je eigen afspraken.',
             }
