@@ -1465,6 +1465,7 @@ class ActivityReminderScheduleEntry {
   final String activityId;
   final DateTime scheduledAt;
   final int minutesBefore;
+  final bool isMedication;
 }
 
 List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
@@ -1494,6 +1495,8 @@ List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
           activityId: activity.id,
           scheduledAt: reminderAt,
           minutesBefore: minutesBefore,
+          isMedication: activity.symbol == '💊' ||
+              activity.title.toLowerCase().contains('medicatie'),
         ));
         if (entries.length >= maxNotifications) return entries;
       }
@@ -1544,11 +1547,17 @@ class MoodPressNotificationService {
       activitiesFor: controller.activitiesFor,
     );
     for (final entry in entries) {
-      final body = switch (entry.minutesBefore) {
-        15 => 'Over 15 minuten begint een geplande activiteit.',
-        5 => 'Over 5 minuten begint een geplande activiteit.',
-        _ => 'Het is tijd voor een geplande activiteit. Neem rustig de tijd.',
-      };
+      final body = entry.isMedication
+          ? switch (entry.minutesBefore) {
+              15 => 'Over 15 minuten is het tijd voor je geplande medicatie.',
+              5 => 'Over 5 minuten is het tijd voor je geplande medicatie.',
+              _ => 'Het is tijd voor je geplande medicatie. Volg je eigen afspraken.',
+            }
+          : switch (entry.minutesBefore) {
+              15 => 'Over 15 minuten begint een geplande activiteit.',
+              5 => 'Over 5 minuten begint een geplande activiteit.',
+              _ => 'Het is tijd voor een geplande activiteit. Neem rustig de tijd.',
+            };
       await _plugin.zonedSchedule(
         id: entry.id,
         title: 'MoodPress',
