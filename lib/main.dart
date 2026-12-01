@@ -1073,16 +1073,26 @@ List<PlanningSearchResult> searchPlanningActivities(
   return results;
 }
 
-bool isActivityDueAt(DayActivity activity, DateTime now) {
-  if (activity.done) return false;
+int? activityReminderMinutesBeforeAt(DayActivity activity, DateTime now) {
+  if (activity.done) return null;
   final parts = activity.time.split(':');
-  if (parts.length != 2) return false;
+  if (parts.length != 2) return null;
   final hour = int.tryParse(parts[0]);
   final minute = int.tryParse(parts[1]);
-  return hour != null && minute != null &&
-      hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 &&
-      hour == now.hour && minute == now.minute;
+  if (hour == null || minute == null ||
+      hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    return null;
+  }
+  final planned = DateTime(now.year, now.month, now.day, hour, minute);
+  final currentMinute = DateTime(now.year, now.month, now.day, now.hour, now.minute);
+  final minutesUntil = planned.difference(currentMinute).inMinutes;
+  if (minutesUntil == 5) return 5;
+  if (minutesUntil == 0) return 0;
+  return null;
 }
+
+bool isActivityDueAt(DayActivity activity, DateTime now) =>
+    activityReminderMinutesBeforeAt(activity, now) == 0;
 
 
 List<DayActivity> copyDayActivities(
@@ -2797,7 +2807,7 @@ class _NavigateToPageIntent extends Intent {
   final int index;
 }
 
-class _MoodPressShellState extends State<MoodPressShell> {
+class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObserver {
   int selected = 0;
   Timer? _reminderTimer;
   final Set<String> _shownReminders = <String>{};
@@ -2805,10 +2815,20 @@ class _MoodPressShellState extends State<MoodPressShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _reminderTimer = Timer.periodic(
       const Duration(seconds: 20),
       (_) => _checkInAppReminders(),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkInAppReminders());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Check immediately after returning from the background.
+      _checkInAppReminders();
+    }
   }
 
   void _checkInAppReminders() {
@@ -2816,13 +2836,17 @@ class _MoodPressShellState extends State<MoodPressShell> {
     final now = DateTime.now();
     final dateKey = _dateKey(now);
     for (final activity in widget.controller.activitiesFor(now)) {
-      if (!isActivityDueAt(activity, now)) continue;
-      final reminderKey = '$dateKey-${activity.id}';
+      final minutesBefore = activityReminderMinutesBeforeAt(activity, now);
+      if (minutesBefore == null) continue;
+      final reminderKey = '$dateKey-${activity.id}-${minutesBefore}';
       if (!_shownReminders.add(reminderKey)) continue;
+      final message = minutesBefore == 5
+          ? 'Over 5 minuten: ${activity.title}. Je kunt je rustig voorbereiden.'
+          : 'Het is tijd voor: ${activity.title}. Als het nu niet uitkomt, mag je het overslaan.';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: Text('Rustige herinnering: ${activity.title}. Als het nu niet uitkomt, mag je het overslaan.'),
+          content: Text(message),
           duration: const Duration(seconds: 8),
         ));
     }
@@ -2830,6 +2854,7 @@ class _MoodPressShellState extends State<MoodPressShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _reminderTimer?.cancel();
     super.dispose();
   }
