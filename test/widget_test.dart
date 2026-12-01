@@ -2227,6 +2227,7 @@ void main() {
     final week = PrikkelWeekTrendPunt(
       weekStart: DateTime(2026, 11, 23),
       averageLevel: 3,
+      averageEnergy: 3,
       count: 2,
     );
     final measurements = [
