@@ -667,6 +667,7 @@ class PrikkelInzichten {
   const PrikkelInzichten({
     required this.totalMeasurements,
     required this.averageLevel,
+    required this.averageEnergy,
     required this.mostCommonLevel,
     required this.highestAverageWeekday,
     required this.highestAverageWeekdayLevel,
@@ -677,6 +678,7 @@ class PrikkelInzichten {
 
   final int totalMeasurements;
   final double? averageLevel;
+  final double? averageEnergy;
   final int? mostCommonLevel;
   final int? highestAverageWeekday;
   final double? highestAverageWeekdayLevel;
@@ -693,6 +695,9 @@ PrikkelInzichten berekenPrikkelInzichten(
   final average = total == 0
       ? null
       : metingen.fold<int>(0, (sum, item) => sum + item.level) / total;
+  final averageEnergy = total == 0
+      ? null
+      : metingen.fold<int>(0, (sum, item) => sum + item.energy) / total;
   final levelCounts = List<int>.filled(5, 0);
   for (final meting in metingen) {
     if (meting.level >= 1 && meting.level <= 5) {
@@ -732,6 +737,7 @@ PrikkelInzichten berekenPrikkelInzichten(
   return PrikkelInzichten(
     totalMeasurements: total,
     averageLevel: average,
+    averageEnergy: averageEnergy,
     mostCommonLevel: commonLevel,
     highestAverageWeekday: busiestWeekday,
     highestAverageWeekdayLevel: busiestAverage,
@@ -7270,6 +7276,7 @@ class _CalmPageState extends State<CalmPage> {
               children: [
                 _PrikkelInzichtItem(label: 'Metingen bijgehouden', value: '${inzichten.totalMeasurements}'),
                 _PrikkelInzichtItem(label: 'Gemiddeld niveau', value: levelText(inzichten.averageLevel)),
+                _PrikkelInzichtItem(label: 'Gemiddelde energie', value: levelText(inzichten.averageEnergy)),
                 _PrikkelInzichtItem(
                   label: 'Meest gekozen niveau',
                   value: inzichten.mostCommonLevel == null
