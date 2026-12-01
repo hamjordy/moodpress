@@ -1996,6 +1996,25 @@ void main() {
     expect(all, hasLength(5));
   });
 
+  test('personal signal plan round-trips all three phases', () {
+    const plan = PersoonlijkSignaalplan(
+      groen: 'Ik heb overzicht en energie.',
+      oranje: 'Ik word stiller en raak sneller geïrriteerd.',
+      rood: 'Ik trek mij terug en heb hulp nodig.',
+    );
+
+    expect(PersoonlijkSignaalplan.fromJson(plan.toJson()).groen, plan.groen);
+    expect(PersoonlijkSignaalplan.fromJson(plan.toJson()).oranje, plan.oranje);
+    expect(PersoonlijkSignaalplan.fromJson(plan.toJson()).rood, plan.rood);
+  });
+
+  test('older or incomplete signal plan data gets safe empty defaults', () {
+    final plan = PersoonlijkSignaalplan.fromJson({'groen': 'Rustig'});
+    expect(plan.groen, 'Rustig');
+    expect(plan.oranje, isEmpty);
+    expect(plan.rood, isEmpty);
+  });
+
   test('prikkel CSV export includes headers, sorts newest first and escapes notes', () {
     final measurements = [
       PrikkelMeting(
