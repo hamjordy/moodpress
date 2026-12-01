@@ -13,6 +13,10 @@ import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/helpers.dart' show randomBytes;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 const _ink = Color(0xFF28153F);
 const _muted = Color(0xFF766889);
@@ -1243,6 +1247,114 @@ class MoodPressPreferences {
           ? json['hasSeenWelcome'] as bool
           : true,
     );
+  }
+}
+
+DateTime? activityReminderDateTime(
+  DateTime day,
+  String time,
+  int minutesBefore,
+) {
+  final parsed = parse24HourTime(time);
+  if (parsed == null || minutesBefore < 0) return null;
+  final planned = DateTime(day.year, day.month, day.day, parsed.hour, parsed.minute);
+  return planned.subtract(Duration(minutes: minutesBefore));
+}
+
+int stableMoodPressNotificationId(String key) {
+  var hash = 0x811c9dc5;
+  for (final unit in key.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0x7fffffff;
+  }
+  return hash == 0 ? 1 : hash;
+}
+
+class MoodPressNotificationService {
+  MoodPressNotificationService._();
+
+  static final MoodPressNotificationService instance =
+      MoodPressNotificationService._();
+
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+  bool _initialized = false;
+
+  Future<void> initialize() async {
+    if (_initialized || !Platform.isAndroid) return;
+    tz_data.initializeTimeZones();
+    final deviceZone = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(deviceZone.identifier));
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+    _initialized = true;
+  }
+
+  Future<bool> requestPermission() async {
+    if (!Platform.isAndroid) return true;
+    await initialize();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestNotificationsPermission() ?? true;
+  }
+
+  Future<void> syncForController(MoodPressController controller) async {
+    if (!Platform.isAndroid) return;
+    await initialize();
+    await _plugin.cancelAll();
+    if (!controller.preferences.inAppRemindersEnabled) return;
+
+    final now = DateTime.now();
+    final firstDay = DateTime(now.year, now.month, now.day);
+    var scheduledCount = 0;
+    for (var dayOffset = 0; dayOffset < 14; dayOffset++) {
+      final day = firstDay.add(Duration(days: dayOffset));
+      for (final activity in controller.activitiesFor(day)) {
+        if (activity.done) continue;
+        for (final minutesBefore in const [15, 5, 0]) {
+          final reminderAt = activityReminderDateTime(
+            day,
+            activity.time,
+            minutesBefore,
+          );
+          if (reminderAt == null ||
+              !reminderAt.isAfter(now.add(const Duration(seconds: 20)))) {
+            continue;
+          }
+          final dateKey = _dateKey(day);
+          final notificationId = stableMoodPressNotificationId(
+            '$dateKey|\${activity.id}|$minutesBefore',
+          );
+          final body = switch (minutesBefore) {
+            15 => 'Over 15 minuten begint een geplande activiteit.',
+            5 => 'Over 5 minuten begint een geplande activiteit.',
+            _ => 'Het is tijd voor een geplande activiteit. Neem rustig de tijd.',
+          };
+          await _plugin.zonedSchedule(
+            notificationId,
+            title: 'MoodPress',
+            body: body,
+            scheduledDate: tz.TZDateTime.from(reminderAt, tz.local),
+            notificationDetails: const NotificationDetails(
+              android: AndroidNotificationDetails(
+                'moodpress_activity_reminders',
+                'Activiteitenherinneringen',
+                channelDescription:
+                    'Rustige herinneringen bij je persoonlijke dagplanning.',
+                importance: Importance.defaultImportance,
+                priority: Priority.defaultPriority,
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+          scheduledCount++;
+          if (scheduledCount >= 450) return;
+        }
+      }
+    }
   }
 }
 
@@ -2844,17 +2956,56 @@ class _NavigateToPageIntent extends Intent {
 class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObserver {
   int selected = 0;
   Timer? _reminderTimer;
+  Timer? _notificationSyncTimer;
+  String? _lastNotificationSignature;
   final Set<String> _shownReminders = <String>{};
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_scheduleBackgroundReminderSync);
     _reminderTimer = Timer.periodic(
       const Duration(seconds: 20),
       (_) => _checkInAppReminders(),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkInAppReminders());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkInAppReminders();
+      _scheduleBackgroundReminderSync();
+    });
+  }
+
+  String _backgroundReminderSignature() {
+    final controller = widget.controller;
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    final parts = <String>[
+      controller.preferences.inAppRemindersEnabled.toString(),
+    ];
+    for (var offset = 0; offset < 14; offset++) {
+      final day = start.add(Duration(days: offset));
+      for (final activity in controller.activitiesFor(day)) {
+        parts.add(
+          '\${_dateKey(day)}|\${activity.id}|\${activity.time}|\${activity.done}|\${activity.title}',
+        );
+      }
+    }
+    return parts.join(';');
+  }
+
+  void _scheduleBackgroundReminderSync() {
+    final signature = _backgroundReminderSignature();
+    if (signature == _lastNotificationSignature) return;
+    _lastNotificationSignature = signature;
+    _notificationSyncTimer?.cancel();
+    _notificationSyncTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      unawaited(
+        MoodPressNotificationService.instance
+            .syncForController(widget.controller)
+            .catchError((_) {}),
+      );
+    });
   }
 
   @override
@@ -2862,6 +3013,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     if (state == AppLifecycleState.resumed) {
       // Check immediately after returning from the background.
       _checkInAppReminders();
+      _scheduleBackgroundReminderSync();
     }
   }
 
@@ -2891,7 +3043,9 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_scheduleBackgroundReminderSync);
     _reminderTimer?.cancel();
+    _notificationSyncTimer?.cancel();
     super.dispose();
   }
   static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan'];
@@ -8890,13 +9044,29 @@ class SettingsPage extends StatelessWidget {
                   Expanded(child: Text('Herinneringen', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700))),
                 ]),
                 const SizedBox(height: 5),
-                const Text('Krijg op het geplande tijdstip een rustige melding zolang MoodPress open is. Je kunt dit altijd uitzetten.', style: TextStyle(color: _muted)),
+                const Text('Krijg rustige herinneringen 15 en 5 minuten vooraf en op het geplande tijdstip. Op Android kunnen meldingen ook verschijnen als MoodPress gesloten is.', style: TextStyle(color: _muted)),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Herinneringen in de app'),
-                  subtitle: const Text('Staat standaard uit'),
+                  title: const Text('Herinneringen aanzetten'),
+                  subtitle: const Text('Vraagt op Android toestemming voor meldingen. Staat standaard uit.'),
                   value: controller.preferences.inAppRemindersEnabled,
-                  onChanged: controller.setInAppRemindersEnabled,
+                  onChanged: (enabled) async {
+                    if (enabled && Platform.isAndroid) {
+                      final granted = await MoodPressNotificationService.instance
+                          .requestPermission();
+                      if (!granted) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Meldingen zijn niet toegestaan. Je kunt dit later aanpassen in de Android-instellingen.'),
+                            ),
+                          );
+                        }
+                        return;
+                      }
+                    }
+                    await controller.setInAppRemindersEnabled(enabled);
+                  },
                 ),
               ]),
             ),
