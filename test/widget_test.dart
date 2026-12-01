@@ -502,7 +502,7 @@ void main() {
 
     expect(find.text('Privacy en jouw gegevens'), findsOneWidget);
     expect(find.textContaining('MoodPress gebruikt geen account of cloud.'), findsOneWidget);
-    expect(find.textContaining('Je stemming-check-in is tijdelijk en wordt niet bewaard.'), findsOneWidget);
+    expect(find.textContaining('Je prikkelmetingen bevatten ook je energieniveau.'), findsOneWidget);
     expect(find.text('Waar MoodPress niet voor is'), findsOneWidget);
     expect(find.textContaining('MoodPress is geen crisisdienst.'), findsOneWidget);
     expect(find.textContaining('Als je direct gevaar loopt, bel 112.'), findsOneWidget);
@@ -2014,10 +2014,10 @@ void main() {
 
     final csv = maakPrikkelCsv(measurements);
 
-    expect(csv.split('\r\n').first, 'Datum;Tijd;Niveau;Omschrijving;Notitie');
+    expect(csv.split('\r\n').first, 'Datum;Tijd;Prikkelniveau;Energie;Omschrijving;Notitie');
     expect(
       csv,
-      contains('2026-11-25;19:30;5;Overprikkeld;"Druk; zei ""te veel""\nEven rust"'),
+      contains('2026-11-25;19:30;5;3;Overprikkeld;"Druk; zei ""te veel""\nEven rust"'),
     );
     expect(csv.indexOf('2026-11-25'), lessThan(csv.indexOf('2026-11-24')));
   });
@@ -2025,7 +2025,7 @@ void main() {
   test('prikkel CSV export returns a header for an empty history', () {
     expect(
       maakPrikkelCsv(const []),
-      'Datum;Tijd;Niveau;Omschrijving;Notitie\r\n',
+      'Datum;Tijd;Prikkelniveau;Energie;Omschrijving;Notitie\r\n',
     );
   });
 
