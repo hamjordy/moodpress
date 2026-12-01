@@ -2165,6 +2165,26 @@ void main() {
     expect(all, hasLength(5));
   });
 
+  test('shopping list item round-trips optional quantity and checked state', () {
+    const item = BoodschappenItem(
+      id: 'bread-1',
+      naam: 'Brood',
+      hoeveelheid: '1 heel brood',
+      afgevinkt: true,
+    );
+    final restored = BoodschappenItem.fromJson(item.toJson());
+    expect(restored.id, item.id);
+    expect(restored.naam, item.naam);
+    expect(restored.hoeveelheid, item.hoeveelheid);
+    expect(restored.afgevinkt, isTrue);
+  });
+
+  test('older shopping list entries get safe defaults', () {
+    final item = BoodschappenItem.fromJson({'id': 'milk', 'naam': 'Melk'});
+    expect(item.hoeveelheid, isEmpty);
+    expect(item.afgevinkt, isFalse);
+  });
+
   test('personal signal plan round-trips all three phases', () {
     const plan = PersoonlijkSignaalplan(
       groen: 'Ik heb overzicht en energie.',
