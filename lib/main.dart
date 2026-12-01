@@ -617,6 +617,39 @@ class RustplanActiviteit {
   );
 }
 
+class BoodschappenItem {
+  const BoodschappenItem({
+    required this.id,
+    required this.naam,
+    this.hoeveelheid = '',
+    this.afgevinkt = false,
+  });
+
+  final String id;
+  final String naam;
+  final String hoeveelheid;
+  final bool afgevinkt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'naam': naam,
+    'hoeveelheid': hoeveelheid,
+    'afgevinkt': afgevinkt,
+  };
+
+  factory BoodschappenItem.fromJson(Map<String, dynamic> json) =>
+      BoodschappenItem(
+        id: json['id'] is String && (json['id'] as String).isNotEmpty
+            ? json['id'] as String
+            : DateTime.now().microsecondsSinceEpoch.toString(),
+        naam: json['naam'] is String ? json['naam'] as String : '',
+        hoeveelheid: json['hoeveelheid'] is String
+            ? json['hoeveelheid'] as String
+            : '',
+        afgevinkt: json['afgevinkt'] == true,
+      );
+}
+
 class PersoonlijkSignaalplan {
   const PersoonlijkSignaalplan({
     this.groen = '',
@@ -1472,6 +1505,7 @@ class MoodPressController extends ChangeNotifier {
   static const _rustplanKey = 'moodpress.rustplan.v1';
   static const _begeleidingKey = 'moodpress.begeleiding.v1';
   static const _signaalplanKey = 'moodpress.signaalplan.v1';
+  static const _boodschappenKey = 'moodpress.boodschappen.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1484,6 +1518,7 @@ class MoodPressController extends ChangeNotifier {
   final List<RustplanActiviteit> rustplanActiviteiten = <RustplanActiviteit>[];
   final List<BegeleidingsMoment> begeleidingsMomenten = <BegeleidingsMoment>[];
   PersoonlijkSignaalplan signaalplan = const PersoonlijkSignaalplan();
+  List<BoodschappenItem> boodschappen = [];
   Map<String, String> support = {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
@@ -1672,6 +1707,21 @@ class MoodPressController extends ChangeNotifier {
     }
 
     try {
+      final savedBoodschappen = await _storage.read(key: _boodschappenKey);
+      if (savedBoodschappen != null) {
+        final values = jsonDecode(savedBoodschappen) as List<dynamic>;
+        boodschappen = values
+            .whereType<Map<String, dynamic>>()
+            .map(BoodschappenItem.fromJson)
+            .where((item) => item.naam.trim().isNotEmpty)
+            .toList();
+      }
+    } catch (_) {
+      boodschappen = [];
+      storageNotice ??= 'Je boodschappenlijst kon niet worden gelezen.';
+    }
+
+    try {
       final savedBegeleiding = await _storage.read(key: _begeleidingKey);
       if (savedBegeleiding != null) {
         final values = jsonDecode(savedBegeleiding) as List<dynamic>;
@@ -1840,6 +1890,52 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       storageNotice = 'Je weekplanning kon niet veilig worden opgeslagen.';
     }
+  }
+
+  Future<void> saveBoodschappen() async {
+    try {
+      await _storage.write(
+        key: _boodschappenKey,
+        value: jsonEncode(boodschappen.map((item) => item.toJson()).toList()),
+      );
+    } catch (_) {
+      storageNotice = 'Je boodschappenlijst kon niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> addBoodschappenItem(String naam, {String hoeveelheid = ''}) async {
+    final cleanName = naam.trim();
+    if (cleanName.isEmpty) return;
+    boodschappen.add(BoodschappenItem(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      naam: cleanName,
+      hoeveelheid: hoeveelheid.trim(),
+    ));
+    await saveBoodschappen();
+  }
+
+  Future<void> toggleBoodschappenItem(String id) async {
+    final index = boodschappen.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final item = boodschappen[index];
+    boodschappen[index] = BoodschappenItem(
+      id: item.id,
+      naam: item.naam,
+      hoeveelheid: item.hoeveelheid,
+      afgevinkt: !item.afgevinkt,
+    );
+    await saveBoodschappen();
+  }
+
+  Future<void> deleteBoodschappenItem(String id) async {
+    boodschappen.removeWhere((item) => item.id == id);
+    await saveBoodschappen();
+  }
+
+  Future<void> clearAfgevinkteBoodschappen() async {
+    boodschappen.removeWhere((item) => item.afgevinkt);
+    await saveBoodschappen();
   }
 
   Future<void> saveSignaalplan(PersoonlijkSignaalplan plan) async {
@@ -2244,6 +2340,7 @@ class MoodPressController extends ChangeNotifier {
       'rustplanActiviteiten': rustplanActiviteiten.map((item) => item.toJson()).toList(),
       'begeleidingsMomenten': begeleidingsMomenten.map((item) => item.toJson()).toList(),
       'signaalplan': signaalplan.toJson(),
+      'boodschappen': boodschappen.map((item) => item.toJson()).toList(),
       'photos': photos,
     };
 
@@ -2399,6 +2496,13 @@ class MoodPressController extends ChangeNotifier {
       final restoredSignaalplan = rawSignaalplan is Map<String, dynamic>
           ? PersoonlijkSignaalplan.fromJson(rawSignaalplan)
           : const PersoonlijkSignaalplan();
+      final rawBoodschappen = document['boodschappen'];
+      final restoredBoodschappen = rawBoodschappen is List
+          ? rawBoodschappen.whereType<Map<String, dynamic>>()
+              .map(BoodschappenItem.fromJson)
+              .where((item) => item.naam.trim().isNotEmpty)
+              .toList()
+          : <BoodschappenItem>[];
 
       final rawSupport = document['support'];
       if (rawSupport is! Map<String, dynamic>) {
@@ -2440,6 +2544,9 @@ class MoodPressController extends ChangeNotifier {
           restoredBegeleiding.map((item) => item.toJson()).toList(),
         ),
         _signaalplanKey: jsonEncode(restoredSignaalplan.toJson()),
+        _boodschappenKey: jsonEncode(
+          restoredBoodschappen.map((item) => item.toJson()).toList(),
+        ),
       };
       final previousStorage = <String, String?>{};
       for (final key in nextStorage.keys) {
@@ -2483,6 +2590,7 @@ class MoodPressController extends ChangeNotifier {
         ..clear()
         ..addAll(restoredBegeleiding);
       signaalplan = restoredSignaalplan;
+      boodschappen = restoredBoodschappen;
       storageNotice = null;
       notifyListeners();
     } catch (_) {
@@ -3136,8 +3244,8 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     _notificationSyncTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -3196,7 +3304,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
                 ),
               ),
               const SizedBox(height: 12),
-              for (final index in const [3, 4, 5, 6, 7, 8])
+              for (final index in const [3, 4, 5, 6, 7, 8, 9])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: ListTile(
@@ -3307,6 +3415,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
           RustplanPage(controller: widget.controller),
           BegeleidingPage(controller: widget.controller),
           SignaalplanPage(controller: widget.controller),
+          BoodschappenPage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
@@ -8713,6 +8822,183 @@ class _DagboekPageState extends State<DagboekPage> {
       ),
     );
   }
+}
+
+class BoodschappenPage extends StatefulWidget {
+  const BoodschappenPage({super.key, required this.controller});
+  final MoodPressController controller;
+
+  @override
+  State<BoodschappenPage> createState() => _BoodschappenPageState();
+}
+
+class _BoodschappenPageState extends State<BoodschappenPage> {
+  Future<void> _addItem() async {
+    final naam = TextEditingController();
+    final hoeveelheid = TextEditingController();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Artikel toevoegen'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: naam,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Wat heb je nodig?',
+                hintText: 'Bijvoorbeeld: brood',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: hoeveelheid,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Hoeveelheid (optioneel)',
+                hintText: 'Bijvoorbeeld: 1 heel brood',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuleren'),
+          ),
+          FilledButton(
+            onPressed: naam.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(dialogContext, true),
+            child: const Text('Toevoegen'),
+          ),
+        ],
+      ),
+    );
+    if (result == true) {
+      await widget.controller.addBoodschappenItem(
+        naam.text,
+        hoeveelheid: hoeveelheid.text,
+      );
+    }
+    naam.dispose();
+    hoeveelheid.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.controller,
+    builder: (context, _) {
+      final items = widget.controller.boodschappen;
+      final openItems = items.where((item) => !item.afgevinkt).toList();
+      final checkedItems = items.where((item) => item.afgevinkt).toList();
+      return PageFrame(
+        title: 'Boodschappenlijst',
+        subtitle: 'Zet rustig op een rij wat je nodig hebt. Vink af wat je al hebt.',
+        action: FilledButton.icon(
+          onPressed: _addItem,
+          icon: const Icon(Icons.add),
+          label: const Text('Artikel toevoegen'),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: _brandPale,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.shopping_basket_outlined, color: _brand, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      openItems.isEmpty
+                          ? 'Je lijst is klaar.'
+                          : '${openItems.length} ${openItems.length == 1 ? 'artikel' : 'artikelen'} nog nodig',
+                      style: const TextStyle(
+                        color: _ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (items.isEmpty)
+              const EmptyStateCard(
+                icon: Icons.shopping_basket_outlined,
+                title: 'Je lijst is nog leeg',
+                description: 'Voeg een artikel toe wanneer je iets nodig hebt.',
+              )
+            else ...[
+              Text('Nog nodig', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (openItems.isEmpty)
+                const Text('Alles is afgevinkt. Goed gedaan!'),
+              for (final item in openItems)
+                Card(
+                  child: CheckboxListTile(
+                    value: item.afgevinkt,
+                    onChanged: (_) => widget.controller.toggleBoodschappenItem(item.id),
+                    title: Text(item.naam),
+                    subtitle: item.hoeveelheid.isEmpty ? null : Text(item.hoeveelheid),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    secondary: IconButton(
+                      tooltip: 'Verwijderen',
+                      onPressed: () => widget.controller.deleteBoodschappenItem(item.id),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ),
+              if (checkedItems.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Afgevinkt', style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                    TextButton.icon(
+                      onPressed: widget.controller.clearAfgevinkteBoodschappen,
+                      icon: const Icon(Icons.cleaning_services_outlined),
+                      label: const Text('Wissen'),
+                    ),
+                  ],
+                ),
+                for (final item in checkedItems)
+                  Card(
+                    child: CheckboxListTile(
+                      value: item.afgevinkt,
+                      onChanged: (_) => widget.controller.toggleBoodschappenItem(item.id),
+                      title: Text(item.naam),
+                      subtitle: item.hoeveelheid.isEmpty ? null : Text(item.hoeveelheid),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      secondary: IconButton(
+                        tooltip: 'Verwijderen',
+                        onPressed: () => widget.controller.deleteBoodschappenItem(item.id),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+            const SizedBox(height: 10),
+            const Text(
+              'Je boodschappenlijst wordt alleen op dit apparaat opgeslagen en gaat mee in je versleutelde back-up.',
+              style: TextStyle(color: _muted, fontSize: 12),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class SignaalplanPage extends StatefulWidget {
