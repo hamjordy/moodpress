@@ -2041,6 +2041,8 @@ class MoodPressController extends ChangeNotifier {
       'prikkelMetingen': prikkelMetingen.map((item) => item.toJson()).toList(),
       'dagboekNotities': dagboekNotities.map((item) => item.toJson()).toList(),
       'rustplanActiviteiten': rustplanActiviteiten.map((item) => item.toJson()).toList(),
+      'begeleidingsMomenten': begeleidingsMomenten.map((item) => item.toJson()).toList(),
+      'signaalplan': signaalplan.toJson(),
       'photos': photos,
     };
 
@@ -2186,6 +2188,17 @@ class MoodPressController extends ChangeNotifier {
               .map(RustplanActiviteit.fromJson).toList()
           : <RustplanActiviteit>[];
 
+      // Optional fields keep backups made by older MoodPress versions compatible.
+      final rawBegeleiding = document['begeleidingsMomenten'];
+      final restoredBegeleiding = rawBegeleiding is List
+          ? rawBegeleiding.whereType<Map<String, dynamic>>()
+              .map(BegeleidingsMoment.fromJson).toList()
+          : <BegeleidingsMoment>[];
+      final rawSignaalplan = document['signaalplan'];
+      final restoredSignaalplan = rawSignaalplan is Map<String, dynamic>
+          ? PersoonlijkSignaalplan.fromJson(rawSignaalplan)
+          : const PersoonlijkSignaalplan();
+
       final rawSupport = document['support'];
       if (rawSupport is! Map<String, dynamic>) {
         throw FormatException('Het steunplan in deze back-up is niet geldig.');
@@ -2222,6 +2235,10 @@ class MoodPressController extends ChangeNotifier {
         _rustplanKey: jsonEncode(
           restoredRestPlanItems.map((item) => item.toJson()).toList(),
         ),
+        _begeleidingKey: jsonEncode(
+          restoredBegeleiding.map((item) => item.toJson()).toList(),
+        ),
+        _signaalplanKey: jsonEncode(restoredSignaalplan.toJson()),
       };
       final previousStorage = <String, String?>{};
       for (final key in nextStorage.keys) {
@@ -2261,6 +2278,10 @@ class MoodPressController extends ChangeNotifier {
       rustplanActiviteiten
         ..clear()
         ..addAll(restoredRestPlanItems);
+      begeleidingsMomenten
+        ..clear()
+        ..addAll(restoredBegeleiding);
+      signaalplan = restoredSignaalplan;
       storageNotice = null;
       notifyListeners();
     } catch (_) {
