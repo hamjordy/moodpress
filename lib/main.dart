@@ -617,6 +617,36 @@ class RustplanActiviteit {
   );
 }
 
+class HuishoudTaak {
+  const HuishoudTaak({
+    required this.id,
+    required this.naam,
+    this.ruimte = 'Algemeen',
+    this.afgevinkt = false,
+  });
+
+  final String id;
+  final String naam;
+  final String ruimte;
+  final bool afgevinkt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'naam': naam,
+    'ruimte': ruimte,
+    'afgevinkt': afgevinkt,
+  };
+
+  factory HuishoudTaak.fromJson(Map<String, dynamic> json) => HuishoudTaak(
+    id: json['id'] is String && (json['id'] as String).isNotEmpty
+        ? json['id'] as String
+        : DateTime.now().microsecondsSinceEpoch.toString(),
+    naam: json['naam'] is String ? json['naam'] as String : '',
+    ruimte: json['ruimte'] is String ? json['ruimte'] as String : 'Algemeen',
+    afgevinkt: json['afgevinkt'] == true,
+  );
+}
+
 class BoodschappenItem {
   const BoodschappenItem({
     required this.id,
@@ -1485,6 +1515,7 @@ class MoodPressController extends ChangeNotifier {
         const <DateTime, List<DayActivity>>{},
     List<DagboekNotitie> initialJournalEntries = const <DagboekNotitie>[],
     List<RustplanActiviteit> initialRustplanItems = const <RustplanActiviteit>[],
+    List<HuishoudTaak> initialHouseholdTasks = const <HuishoudTaak>[],
   }) {
     for (final entry in initialPlans.entries) {
       _plansByDate[_dateKey(entry.key)] =
@@ -1492,6 +1523,7 @@ class MoodPressController extends ChangeNotifier {
     }
     dagboekNotities.addAll(initialJournalEntries);
     rustplanActiviteiten.addAll(initialRustplanItems);
+    huishoudTaken.addAll(initialHouseholdTasks);
   }
 
   static const _dayPlansKey = 'moodpress.dayplans.v1';
@@ -1506,6 +1538,7 @@ class MoodPressController extends ChangeNotifier {
   static const _begeleidingKey = 'moodpress.begeleiding.v1';
   static const _signaalplanKey = 'moodpress.signaalplan.v1';
   static const _boodschappenKey = 'moodpress.boodschappen.v1';
+  static const _huishoudTakenKey = 'moodpress.huishoudtaken.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1519,6 +1552,7 @@ class MoodPressController extends ChangeNotifier {
   final List<BegeleidingsMoment> begeleidingsMomenten = <BegeleidingsMoment>[];
   PersoonlijkSignaalplan signaalplan = const PersoonlijkSignaalplan();
   List<BoodschappenItem> boodschappen = [];
+  final List<HuishoudTaak> huishoudTaken = <HuishoudTaak>[];
   Map<String, String> support = {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
@@ -1719,6 +1753,21 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       boodschappen = [];
       storageNotice ??= 'Je boodschappenlijst kon niet worden gelezen.';
+    }
+
+    try {
+      final savedHuishoudTaken = await _storage.read(key: _huishoudTakenKey);
+      if (savedHuishoudTaken != null) {
+        final values = jsonDecode(savedHuishoudTaken) as List<dynamic>;
+        huishoudTaken
+          ..clear()
+          ..addAll(values.whereType<Map<String, dynamic>>()
+              .map(HuishoudTaak.fromJson)
+              .where((item) => item.naam.trim().isNotEmpty));
+      }
+    } catch (_) {
+      huishoudTaken.clear();
+      storageNotice ??= 'Je huishoudelijke taken konden niet worden gelezen.';
     }
 
     try {
@@ -1936,6 +1985,52 @@ class MoodPressController extends ChangeNotifier {
   Future<void> clearAfgevinkteBoodschappen() async {
     boodschappen.removeWhere((item) => item.afgevinkt);
     await saveBoodschappen();
+  }
+
+  Future<void> saveHuishoudTaken() async {
+    try {
+      await _storage.write(
+        key: _huishoudTakenKey,
+        value: jsonEncode(huishoudTaken.map((item) => item.toJson()).toList()),
+      );
+    } catch (_) {
+      storageNotice = 'Je huishoudelijke taken konden niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> addHuishoudTaak(String naam, {String ruimte = 'Algemeen'}) async {
+    final cleanName = naam.trim();
+    if (cleanName.isEmpty) return;
+    huishoudTaken.add(HuishoudTaak(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      naam: cleanName,
+      ruimte: ruimte,
+    ));
+    await saveHuishoudTaken();
+  }
+
+  Future<void> toggleHuishoudTaak(String id) async {
+    final index = huishoudTaken.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final item = huishoudTaken[index];
+    huishoudTaken[index] = HuishoudTaak(
+      id: item.id,
+      naam: item.naam,
+      ruimte: item.ruimte,
+      afgevinkt: !item.afgevinkt,
+    );
+    await saveHuishoudTaken();
+  }
+
+  Future<void> deleteHuishoudTaak(String id) async {
+    huishoudTaken.removeWhere((item) => item.id == id);
+    await saveHuishoudTaken();
+  }
+
+  Future<void> clearAfgevinkteHuishoudTaken() async {
+    huishoudTaken.removeWhere((item) => item.afgevinkt);
+    await saveHuishoudTaken();
   }
 
   Future<void> saveSignaalplan(PersoonlijkSignaalplan plan) async {
@@ -2341,6 +2436,7 @@ class MoodPressController extends ChangeNotifier {
       'begeleidingsMomenten': begeleidingsMomenten.map((item) => item.toJson()).toList(),
       'signaalplan': signaalplan.toJson(),
       'boodschappen': boodschappen.map((item) => item.toJson()).toList(),
+      'huishoudTaken': huishoudTaken.map((item) => item.toJson()).toList(),
       'photos': photos,
     };
 
@@ -2504,6 +2600,14 @@ class MoodPressController extends ChangeNotifier {
               .toList()
           : <BoodschappenItem>[];
 
+      final rawHuishoudTaken = document['huishoudTaken'];
+      final restoredHuishoudTaken = rawHuishoudTaken is List
+          ? rawHuishoudTaken.whereType<Map<String, dynamic>>()
+              .map(HuishoudTaak.fromJson)
+              .where((item) => item.naam.trim().isNotEmpty)
+              .toList()
+          : <HuishoudTaak>[];
+
       final rawSupport = document['support'];
       if (rawSupport is! Map<String, dynamic>) {
         throw FormatException('Het steunplan in deze back-up is niet geldig.');
@@ -2546,6 +2650,9 @@ class MoodPressController extends ChangeNotifier {
         _signaalplanKey: jsonEncode(restoredSignaalplan.toJson()),
         _boodschappenKey: jsonEncode(
           restoredBoodschappen.map((item) => item.toJson()).toList(),
+        ),
+        _huishoudTakenKey: jsonEncode(
+          restoredHuishoudTaken.map((item) => item.toJson()).toList(),
         ),
       };
       final previousStorage = <String, String?>{};
@@ -2591,6 +2698,9 @@ class MoodPressController extends ChangeNotifier {
         ..addAll(restoredBegeleiding);
       signaalplan = restoredSignaalplan;
       boodschappen = restoredBoodschappen;
+      huishoudTaken
+        ..clear()
+        ..addAll(restoredHuishoudTaken);
       storageNotice = null;
       notifyListeners();
     } catch (_) {
@@ -3244,8 +3354,8 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     _notificationSyncTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -3304,7 +3414,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
                 ),
               ),
               const SizedBox(height: 12),
-              for (final index in const [3, 4, 5, 6, 7, 8, 9])
+              for (final index in const [3, 4, 5, 6, 7, 8, 9, 10])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: ListTile(
@@ -3416,6 +3526,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
           BegeleidingPage(controller: widget.controller),
           SignaalplanPage(controller: widget.controller),
           BoodschappenPage(controller: widget.controller),
+          HuishoudenPage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
@@ -8822,6 +8933,204 @@ class _DagboekPageState extends State<DagboekPage> {
       ),
     );
   }
+}
+
+
+class HuishoudenPage extends StatefulWidget {
+  const HuishoudenPage({super.key, required this.controller});
+  final MoodPressController controller;
+
+  @override
+  State<HuishoudenPage> createState() => _HuishoudenPageState();
+}
+
+class _HuishoudenPageState extends State<HuishoudenPage> {
+  static const _ruimtes = ['Algemeen', 'Keuken', 'Woonkamer', 'Badkamer', 'Slaapkamer', 'Was'];
+
+  Future<void> _addTask() async {
+    final naam = TextEditingController();
+    var ruimte = _ruimtes.first;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Taak toevoegen'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: naam,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Wat wil je doen?',
+                  hintText: 'Bijvoorbeeld: afwassen',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: ruimte,
+                decoration: const InputDecoration(labelText: 'Waar?'),
+                items: _ruimtes.map((item) => DropdownMenuItem(
+                  value: item, child: Text(item),
+                )).toList(),
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => ruimte = value);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuleren'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (naam.text.trim().isNotEmpty) {
+                  Navigator.pop(dialogContext, true);
+                }
+              },
+              child: const Text('Toevoegen'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == true) {
+      await widget.controller.addHuishoudTaak(naam.text, ruimte: ruimte);
+    }
+    naam.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.controller,
+    builder: (context, _) {
+      final tasks = widget.controller.huishoudTaken;
+      final open = tasks.where((item) => !item.afgevinkt).toList();
+      final done = tasks.where((item) => item.afgevinkt).toList();
+      return PageFrame(
+        title: 'Huishouden',
+        subtitle: 'Maak kleine taken overzichtelijk. Je kunt ze één voor één afvinken.',
+        action: FilledButton.icon(
+          onPressed: _addTask,
+          icon: const Icon(Icons.add),
+          label: const Text('Taak toevoegen'),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: _brandPale,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.cleaning_services_outlined, color: _brand, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      open.isEmpty
+                          ? 'Je hebt geen open taken.'
+                          : '${open.length} ${open.length == 1 ? 'taak' : 'taken'} te doen',
+                      style: const TextStyle(
+                        color: _ink, fontWeight: FontWeight.w800, fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            if (tasks.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _line),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.home_outlined, size: 38, color: _brand),
+                    SizedBox(height: 10),
+                    Text('Nog geen huishoudelijke taken', style: TextStyle(
+                      color: _ink, fontWeight: FontWeight.w700,
+                    )),
+                    SizedBox(height: 5),
+                    Text('Begin met één kleine taak. Meer hoeft niet.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: _muted)),
+                  ],
+                ),
+              ),
+            if (open.isNotEmpty) ...[
+              const Text('Nog te doen', style: TextStyle(
+                color: _ink, fontWeight: FontWeight.w800, fontSize: 16,
+              )),
+              const SizedBox(height: 8),
+              for (final task in open)
+                Card(
+                  child: CheckboxListTile(
+                    value: task.afgevinkt,
+                    onChanged: (_) => widget.controller.toggleHuishoudTaak(task.id),
+                    title: Text(task.naam),
+                    subtitle: Text(task.ruimte),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    secondary: IconButton(
+                      tooltip: 'Taak verwijderen',
+                      onPressed: () => widget.controller.deleteHuishoudTaak(task.id),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ),
+            ],
+            if (done.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Expanded(child: Text('Afgerond', style: TextStyle(
+                    color: _ink, fontWeight: FontWeight.w800, fontSize: 16,
+                  ))),
+                  TextButton(
+                    onPressed: widget.controller.clearAfgevinkteHuishoudTaken,
+                    child: const Text('Wis afgeronde taken'),
+                  ),
+                ],
+              ),
+              for (final task in done)
+                Card(
+                  child: CheckboxListTile(
+                    value: task.afgevinkt,
+                    onChanged: (_) => widget.controller.toggleHuishoudTaak(task.id),
+                    title: Text(task.naam, style: const TextStyle(
+                      decoration: TextDecoration.lineThrough,
+                    )),
+                    subtitle: Text(task.ruimte),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    secondary: IconButton(
+                      tooltip: 'Taak verwijderen',
+                      onPressed: () => widget.controller.deleteHuishoudTaak(task.id),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'Je taken worden lokaal op dit apparaat bewaard.',
+              style: TextStyle(color: _muted, fontSize: 12),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class BoodschappenPage extends StatefulWidget {
