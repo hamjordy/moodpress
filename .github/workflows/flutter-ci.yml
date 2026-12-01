@@ -33,6 +33,20 @@ jobs:
           cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter create --platforms=windows .
+      - name: Silence deprecated coroutine header warning for Windows plugins
+        shell: pwsh
+        run: |
+          $path = "windows/CMakeLists.txt"
+          $content = Get-Content -Path $path -Raw
+          $marker = "project(moodpress LANGUAGES CXX)"
+          if (-not $content.Contains($marker)) {
+            throw "Could not find the generated Windows CMake project declaration."
+          }
+          $definition = "add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
+          if (-not $content.Contains($definition)) {
+            $content = $content.Replace($marker, "$marker`n$definition")
+            Set-Content -Path $path -Value $content -NoNewline
+          }
       - run: flutter pub get
       - run: flutter build windows --release
       - name: Create unsigned MSIX package for Microsoft Store
