@@ -7006,6 +7006,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
   DateTime? repeatUntil;
   String startTime = '';
   String endTime = '';
+  final Set<int> medicationReminderMinutes = <int>{15, 5, 0};
 
   @override
   void initState() {
@@ -7019,6 +7020,9 @@ class _ActivityEditorState extends State<ActivityEditor> {
     title = TextEditingController(text: item?.title ?? '');
     startTime = item?.time ?? '';
     endTime = item?.endTime ?? '';
+    medicationReminderMinutes
+      ..clear()
+      ..addAll(item?.medicationReminderMinutes ?? const <int>[15, 5, 0]);
     who = TextEditingController(text: item?.who ?? 'Ik');
     what = TextEditingController(text: item?.what ?? '');
     where = TextEditingController(text: item?.where ?? '');
@@ -7126,6 +7130,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
       repeat: repeat,
       repeatWeekdays: repeatWeekdays.toList()..sort(),
       repeatUntil: repeatUntil == null ? null : _dateKey(repeatUntil!),
+      medicationReminderMinutes: medicationReminderMinutes.toList()..sort((a, b) => b.compareTo(a)),
     ));
   }
 
@@ -7363,6 +7368,26 @@ class _ActivityEditorState extends State<ActivityEditor> {
                   ),
                 ]),
                 field(title, 'Naam van de activiteit', 'Bijvoorbeeld: naar de winkel', required: true),
+                if (symbol == '💊') ...[
+                  const SizedBox(height: 14),
+                  const Text('Medicatieherinneringen', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  const Text('Kies wanneer je een melding wilt krijgen vóór de geplande tijd. De melding op het geplande tijdstip staat altijd aan.', style: TextStyle(color: _muted, fontSize: 13)),
+                  Wrap(
+                    spacing: 6,
+                    children: [5, 10, 15, 30].map((minutes) => FilterChip(
+                      label: Text('$minutes min. vooraf'),
+                      selected: medicationReminderMinutes.contains(minutes),
+                      onSelected: (selected) => setState(() {
+                        if (selected) {
+                          medicationReminderMinutes.add(minutes);
+                        } else {
+                          medicationReminderMinutes.remove(minutes);
+                        }
+                      }),
+                    )).toList(),
+                  ),
+                ],
                 const Padding(
                   padding: EdgeInsets.only(top: 14),
                   child: Text('Tijden (24-uursnotatie)', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
