@@ -2563,4 +2563,30 @@ void main() {
     expect(find.text('100% van je spaardoel'), findsOneWidget);
   });
 
+
+  testWidgets('support page shows trusted contact calling and calm reset', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = MoodPressController();
+    controller.support['person'] = 'Mijn contactpersoon';
+    controller.support['phone'] = '0612345678';
+    await tester.pumpWidget(MaterialApp(
+      home: Material(child: SupportPage(controller: controller)),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Telefoonnummer contactpersoon'), findsOneWidget);
+    expect(find.text('0612345678'), findsOneWidget);
+    expect(find.text('Bel mijn contactpersoon'), findsOneWidget);
+    expect(find.text('Rustknop'), findsOneWidget);
+
+    await tester.tap(find.text('Rustknop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Even rust nemen'), findsOneWidget);
+    expect(find.text('Je hoeft nu niet alles op te lossen.'), findsOneWidget);
+  });
+
 }
