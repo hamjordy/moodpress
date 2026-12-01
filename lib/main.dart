@@ -511,6 +511,53 @@ int completedDaySteps(List<DayActivity> activities) =>
               .length,
     );
 
+class WeeklyActivityReport {
+  const WeeklyActivityReport({
+    required this.daysWithActivities,
+    required this.totalActivities,
+    required this.completedActivities,
+  });
+
+  final int daysWithActivities;
+  final int totalActivities;
+  final int completedActivities;
+
+  double get completionRate =>
+      totalActivities == 0 ? 0 : completedActivities / totalActivities;
+}
+
+WeeklyActivityReport maakWeekActiviteitenRapport(
+  Map<DateTime, List<DayActivity>> plannen, {
+  DateTime? vandaag,
+}) {
+  final reference = vandaag ?? DateTime.now();
+  final today = DateTime(reference.year, reference.month, reference.day);
+  var daysWithActivities = 0;
+  var totalActivities = 0;
+  var completedActivities = 0;
+  for (var offset = 6; offset >= 0; offset--) {
+    final date = today.subtract(Duration(days: offset));
+    final key = _dateKey(date);
+    List<DayActivity> activities = const <DayActivity>[];
+    for (final entry in plannen.entries) {
+      if (_dateKey(entry.key) == key) {
+        activities = entry.value;
+        break;
+      }
+    }
+    if (activities.isEmpty) continue;
+    daysWithActivities++;
+    totalActivities += activities.length;
+    completedActivities += activities.where((item) => item.done).length;
+  }
+  return WeeklyActivityReport(
+    daysWithActivities: daysWithActivities,
+    totalActivities: totalActivities,
+    completedActivities: completedActivities,
+  );
+}
+
+
 String format24HourTime(TimeOfDay time) =>
     '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
@@ -3789,6 +3836,101 @@ class _DayStepsProgressCard extends StatelessWidget {
   }
 }
 
+
+class _WeeklyActivityReportCard extends StatelessWidget {
+  const _WeeklyActivityReportCard({
+    required this.report,
+    required this.openPlan,
+  });
+
+  final WeeklyActivityReport report;
+  final VoidCallback openPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasActivities = report.totalActivities > 0;
+    final percent = (report.completionRate * 100).round();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: _brandPale,
+                  child: Icon(Icons.insights_rounded, color: _brand),
+                ),
+                const SizedBox(width: 11),
+                const Expanded(
+                  child: Text(
+                    'Mijn week in beeld',
+                    style: TextStyle(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                Text(
+                  '7 dagen',
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (!hasActivities)
+              const Text(
+                'Er staan nog geen activiteiten in je planning van deze week.',
+                style: TextStyle(color: _muted),
+              )
+            else ...[
+              Text(
+                '${report.completedActivities} van ${report.totalActivities} activiteiten afgerond',
+                style: const TextStyle(
+                  color: _ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 9),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: report.completionRate,
+                  minHeight: 9,
+                  backgroundColor: _brandPale,
+                  valueColor: const AlwaysStoppedAnimation<Color>(_brand),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '$percent% afgerond · activiteiten op ${report.daysWithActivities} van de 7 dagen',
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                report.completionRate >= 1
+                    ? 'Alles afgerond. Mooi gedaan!'
+                    : 'Elke stap telt. Je hoeft niet alles perfect te doen.',
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+            ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: openPlan,
+                icon: const Icon(Icons.calendar_month_rounded, size: 17),
+                label: const Text('Bekijk planning'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class TodayPage extends StatelessWidget {
   const TodayPage({
     super.key,
@@ -3948,6 +4090,23 @@ class TodayPage extends StatelessWidget {
               openPlan: openPlan,
             ),
           ],
+          const SizedBox(height: 18),
+          _WeeklyActivityReportCard(
+            report: maakWeekActiviteitenRapport(
+              Map<DateTime, List<DayActivity>>.fromEntries(
+                List.generate(
+                  7,
+                  (index) {
+                    final date = DateTime(now.year, now.month, now.day)
+                        .subtract(Duration(days: 6 - index));
+                    return MapEntry(date, controller.activitiesFor(date));
+                  },
+                ),
+              ),
+              vandaag: now,
+            ),
+            openPlan: openPlan,
+          ),
           const SizedBox(height: 24),
           WeekOverviewCard(
             controller: controller,
