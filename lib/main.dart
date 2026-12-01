@@ -321,6 +321,50 @@ class DayActivity {
       );
 }
 
+class BegeleidingsMoment {
+  BegeleidingsMoment({
+    required this.id,
+    required this.naam,
+    required this.dagen,
+    required this.starttijd,
+    required this.eindtijd,
+    this.locatie = '',
+    this.notitie = '',
+    this.uitzonderingsDatums = const <String>[],
+  });
+
+  final String id;
+  String naam;
+  List<int> dagen;
+  String starttijd;
+  String eindtijd;
+  String locatie;
+  String notitie;
+  List<String> uitzonderingsDatums;
+
+  bool geldtOp(DateTime datum) =>
+      dagen.contains(datum.weekday) &&
+      !uitzonderingsDatums.contains(_dateKey(datum));
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'naam': naam, 'dagen': dagen, 'starttijd': starttijd,
+    'eindtijd': eindtijd, 'locatie': locatie, 'notitie': notitie,
+    'uitzonderingsDatums': uitzonderingsDatums,
+  };
+
+  factory BegeleidingsMoment.fromJson(Map<String, dynamic> json) =>
+      BegeleidingsMoment(
+        id: json['id'] is String ? json['id'] as String : DateTime.now().microsecondsSinceEpoch.toString(),
+        naam: json['naam'] is String ? json['naam'] as String : 'Begeleiding',
+        dagen: json['dagen'] is List ? (json['dagen'] as List).whereType<int>().where((d) => d >= 1 && d <= 7).toSet().toList() : <int>[],
+        starttijd: json['starttijd'] is String ? json['starttijd'] as String : '09:00',
+        eindtijd: json['eindtijd'] is String ? json['eindtijd'] as String : '10:00',
+        locatie: json['locatie'] is String ? json['locatie'] as String : '',
+        notitie: json['notitie'] is String ? json['notitie'] as String : '',
+        uitzonderingsDatums: json['uitzonderingsDatums'] is List ? (json['uitzonderingsDatums'] as List).whereType<String>().toList() : <String>[],
+      );
+}
+
 class DayTemplate {
   DayTemplate({required this.id, required this.name, required this.activities});
 
@@ -1173,6 +1217,7 @@ class MoodPressController extends ChangeNotifier {
   static const _prikkelMetingenKey = 'moodpress.prikkelmetingen.v1';
   static const _dagboekKey = 'moodpress.dagboek.v1';
   static const _rustplanKey = 'moodpress.rustplan.v1';
+  static const _begeleidingKey = 'moodpress.begeleiding.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1183,6 +1228,7 @@ class MoodPressController extends ChangeNotifier {
   List<PrikkelMeting> prikkelMetingen = [];
   final List<DagboekNotitie> dagboekNotities = <DagboekNotitie>[];
   final List<RustplanActiviteit> rustplanActiviteiten = <RustplanActiviteit>[];
+  final List<BegeleidingsMoment> begeleidingsMomenten = <BegeleidingsMoment>[];
   Map<String, String> support = {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
@@ -1358,6 +1404,19 @@ class MoodPressController extends ChangeNotifier {
       storageNotice ??= 'Je rustplan kon niet worden gelezen.';
     }
 
+    try {
+      final savedBegeleiding = await _storage.read(key: _begeleidingKey);
+      if (savedBegeleiding != null) {
+        final values = jsonDecode(savedBegeleiding) as List<dynamic>;
+        begeleidingsMomenten
+          ..clear()
+          ..addAll(values.whereType<Map<String, dynamic>>().map(BegeleidingsMoment.fromJson));
+      }
+    } catch (_) {
+      begeleidingsMomenten.clear();
+      storageNotice ??= 'Het begeleidersrooster kon niet worden gelezen.';
+    }
+
     ready = true;
     notifyListeners();
   }
@@ -1512,6 +1571,38 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       storageNotice = 'Je weekplanning kon niet veilig worden opgeslagen.';
     }
+  }
+
+  Future<void> saveBegeleidingsMoment(BegeleidingsMoment moment) async {
+    final index = begeleidingsMomenten.indexWhere((item) => item.id == moment.id);
+    if (index == -1) {
+      begeleidingsMomenten.add(moment);
+    } else {
+      begeleidingsMomenten[index] = moment;
+    }
+    begeleidingsMomenten.sort((a, b) => a.starttijd.compareTo(b.starttijd));
+    try {
+      await _storage.write(
+        key: _begeleidingKey,
+        value: jsonEncode(begeleidingsMomenten.map((item) => item.toJson()).toList()),
+      );
+    } catch (_) {
+      storageNotice = 'Het begeleidersrooster kon niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> deleteBegeleidingsMoment(String id) async {
+    begeleidingsMomenten.removeWhere((item) => item.id == id);
+    try {
+      await _storage.write(
+        key: _begeleidingKey,
+        value: jsonEncode(begeleidingsMomenten.map((item) => item.toJson()).toList()),
+      );
+    } catch (_) {
+      storageNotice = 'Het begeleidersrooster kon niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
   }
 
   Future<void> _saveTemplates() async {
@@ -2683,8 +2774,8 @@ class _MoodPressShellState extends State<MoodPressShell> {
     _reminderTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -2852,6 +2943,7 @@ class _MoodPressShellState extends State<MoodPressShell> {
           SettingsPage(controller: widget.controller),
           DagboekPage(controller: widget.controller),
           RustplanPage(controller: widget.controller),
+          BegeleidingPage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
@@ -2920,6 +3012,154 @@ class _MoodPressShellState extends State<MoodPressShell> {
           ),
         ),
       );}
+
+class BegeleidingPage extends StatelessWidget {
+  const BegeleidingPage({super.key, required this.controller});
+  final MoodPressController controller;
+
+  static const _dagen = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+
+  Future<void> _bewerk(BuildContext context, [BegeleidingsMoment? bestaand]) async {
+    final naam = TextEditingController(text: bestaand?.naam ?? '');
+    final locatie = TextEditingController(text: bestaand?.locatie ?? '');
+    final notitie = TextEditingController(text: bestaand?.notitie ?? '');
+    final dagen = Set<int>.from(bestaand?.dagen ?? <int>{1, 2, 3, 4, 5});
+    var start = bestaand?.starttijd ?? '09:00';
+    var einde = bestaand?.eindtijd ?? '10:00';
+    final resultaat = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(bestaand == null ? 'Begeleiding toevoegen' : 'Begeleiding wijzigen'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(controller: naam, decoration: const InputDecoration(labelText: 'Naam begeleider of organisatie')),
+                  const SizedBox(height: 10),
+                  const Text('Dagen'),
+                  Wrap(
+                    spacing: 4,
+                    children: List.generate(7, (i) => FilterChip(
+                      label: Text(_dagen[i]),
+                      selected: dagen.contains(i + 1),
+                      onSelected: (value) => setDialogState(() {
+                        if (value) { dagen.add(i + 1); } else { dagen.remove(i + 1); }
+                      }),
+                    )),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showTimePicker(context: context, initialTime: parse24HourTime(start) ?? const TimeOfDay(hour: 9, minute: 0), builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!));
+                        if (picked != null) setDialogState(() => start = format24HourTime(picked));
+                      },
+                      icon: const Icon(Icons.schedule), label: Text('Van $start'),
+                    )),
+                    const SizedBox(width: 8),
+                    Expanded(child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showTimePicker(context: context, initialTime: parse24HourTime(einde) ?? const TimeOfDay(hour: 10, minute: 0), builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!));
+                        if (picked != null) setDialogState(() => einde = format24HourTime(picked));
+                      },
+                      icon: const Icon(Icons.schedule), label: Text('Tot $einde'),
+                    )),
+                  ]),
+                  const SizedBox(height: 10),
+                  TextField(controller: locatie, decoration: const InputDecoration(labelText: 'Locatie (optioneel)')),
+                  const SizedBox(height: 10),
+                  TextField(controller: notitie, maxLines: 2, decoration: const InputDecoration(labelText: 'Afspraken of aandachtspunten (optioneel)')),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuleren')),
+            FilledButton(
+              onPressed: naam.text.trim().isEmpty || dagen.isEmpty || (parse24HourTime(start) == null) || (parse24HourTime(einde) == null) || (parse24HourTime(start)!.hour * 60 + parse24HourTime(start)!.minute >= parse24HourTime(einde)!.hour * 60 + parse24HourTime(einde)!.minute) ? null : () => Navigator.pop(dialogContext, true),
+              child: const Text('Opslaan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (resultaat != true) return;
+    await controller.saveBegeleidingsMoment(BegeleidingsMoment(
+      id: bestaand?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      naam: naam.text.trim(),
+      dagen: dagen.toList()..sort(),
+      starttijd: start,
+      eindtijd: einde,
+      locatie: locatie.text.trim(),
+      notitie: notitie.text.trim(),
+      uitzonderingsDatums: List<String>.from(bestaand?.uitzonderingsDatums ?? const <String>[]),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final vandaag = controller.begeleidingsMomenten.where((item) => item.geldtOp(today)).toList()
+      ..sort((a, b) => a.starttijd.compareTo(b.starttijd));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mijn begeleiding'), actions: [
+        IconButton(tooltip: 'Begeleiding toevoegen', onPressed: () => _bewerk(context), icon: const Icon(Icons.add_circle_outline)),
+      ]),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFFF2ECFF), Color(0xFFFFF0F5)]),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('BEGELEIDING VANDAAG', style: TextStyle(color: _brand, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1)),
+              const SizedBox(height: 6),
+              Text(vandaag.isEmpty ? 'Geen begeleiding gepland' : '${vandaag.length} begeleidingsmoment${vandaag.length == 1 ? '' : 'en'}', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text('Je rooster blijft alleen op dit apparaat opgeslagen.', style: const TextStyle(color: _muted)),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          Row(children: [
+            Expanded(child: Text('Vast weekrooster', style: Theme.of(context).textTheme.titleLarge)),
+            FilledButton.icon(onPressed: () => _bewerk(context), icon: const Icon(Icons.add), label: const Text('Toevoegen')),
+          ]),
+          const SizedBox(height: 10),
+          if (controller.begeleidingsMomenten.isEmpty)
+            const Card(child: Padding(padding: EdgeInsets.all(20), child: Text('Voeg hier je begeleider, dagen en tijden toe. Je ziet daarna wie er vandaag gepland staat.')))
+          else
+            ...controller.begeleidingsMomenten.map((moment) => Card(
+              child: ListTile(
+                leading: const CircleAvatar(backgroundColor: _brandPale, child: Icon(Icons.people_alt_outlined, color: _brand)),
+                title: Text(moment.naam, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${moment.dagen.map((d) => _dagen[d - 1]).join(' · ')}  •  ${moment.starttijd}–${moment.eindtijd}${moment.locatie.isEmpty ? '' : '\n${moment.locatie}'}${moment.notitie.isEmpty ? '' : '\n${moment.notitie}'}'),
+                isThreeLine: moment.locatie.isNotEmpty || moment.notitie.isNotEmpty,
+                trailing: PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'edit') _bewerk(context, moment);
+                    if (value == 'delete') controller.deleteBegeleidingsMoment(moment.id);
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Wijzigen')),
+                    PopupMenuItem(value: 'delete', child: Text('Verwijderen')),
+                  ],
+                ),
+              ),
+            )),
+          const SizedBox(height: 12),
+          const Text('Let op: eenmalige afwezigheid of roosterwissels zijn nog niet instelbaar; die uitbreiding volgt apart.', style: TextStyle(color: _muted, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}
 
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
