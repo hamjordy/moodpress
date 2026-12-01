@@ -2169,10 +2169,6 @@ void main() {
 
   testWidgets('shopping list shows a calm empty state and add action', (tester) async {
     final controller = MoodPressController()..ready = true;
-    await tester.view.setPhysicalSize(const Size(430, 900));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(home: Scaffold(
       body: BoodschappenPage(controller: controller),
     )));
