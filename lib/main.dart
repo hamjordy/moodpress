@@ -617,6 +617,17 @@ class RustplanActiviteit {
   );
 }
 
+class MaaltijdItem {
+  const MaaltijdItem({required this.id, required this.datum, required this.moment, required this.gerecht, this.notitie = ''});
+  final String id, datum, moment, gerecht, notitie;
+  Map<String, dynamic> toJson() => {'id': id, 'datum': datum, 'moment': moment, 'gerecht': gerecht, 'notitie': notitie};
+  factory MaaltijdItem.fromJson(Map<String, dynamic> json) => MaaltijdItem(
+    id: json['id']?.toString() ?? DateTime.now().microsecondsSinceEpoch.toString(),
+    datum: json['datum']?.toString() ?? '', moment: json['moment']?.toString() ?? 'Avondeten',
+    gerecht: json['gerecht']?.toString() ?? '', notitie: json['notitie']?.toString() ?? '',
+  );
+}
+
 class HuishoudTaak {
   const HuishoudTaak({
     required this.id,
@@ -1516,6 +1527,8 @@ class MoodPressController extends ChangeNotifier {
     List<DagboekNotitie> initialJournalEntries = const <DagboekNotitie>[],
     List<RustplanActiviteit> initialRustplanItems = const <RustplanActiviteit>[],
     List<HuishoudTaak> initialHouseholdTasks = const <HuishoudTaak>[],
+    List<MaaltijdItem> initialMeals = const <MaaltijdItem>[],
+
   }) {
     for (final entry in initialPlans.entries) {
       _plansByDate[_dateKey(entry.key)] =
@@ -1524,6 +1537,7 @@ class MoodPressController extends ChangeNotifier {
     dagboekNotities.addAll(initialJournalEntries);
     rustplanActiviteiten.addAll(initialRustplanItems);
     huishoudTaken.addAll(initialHouseholdTasks);
+    maaltijden.addAll(initialMeals);
   }
 
   static const _dayPlansKey = 'moodpress.dayplans.v1';
@@ -1539,6 +1553,7 @@ class MoodPressController extends ChangeNotifier {
   static const _signaalplanKey = 'moodpress.signaalplan.v1';
   static const _boodschappenKey = 'moodpress.boodschappen.v1';
   static const _huishoudTakenKey = 'moodpress.huishoudtaken.v1';
+  static const _maaltijdenKey = 'moodpress.maaltijden.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1553,6 +1568,7 @@ class MoodPressController extends ChangeNotifier {
   PersoonlijkSignaalplan signaalplan = const PersoonlijkSignaalplan();
   List<BoodschappenItem> boodschappen = [];
   final List<HuishoudTaak> huishoudTaken = <HuishoudTaak>[];
+  final List<MaaltijdItem> maaltijden = <MaaltijdItem>[];
   Map<String, String> support = {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
@@ -1753,6 +1769,17 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       boodschappen = [];
       storageNotice ??= 'Je boodschappenlijst kon niet worden gelezen.';
+    }
+
+    try {
+      final savedMeals = await _storage.read(key: _maaltijdenKey);
+      if (savedMeals != null) {
+        final values = jsonDecode(savedMeals) as List<dynamic>;
+        maaltijden..clear()..addAll(values.whereType<Map<String, dynamic>>().map(MaaltijdItem.fromJson).where((item) => item.datum.isNotEmpty && item.gerecht.trim().isNotEmpty));
+      }
+    } catch (_) {
+      maaltijden.clear();
+      storageNotice ??= 'Je maaltijdplanner kon niet worden gelezen.';
     }
 
     try {
@@ -1985,6 +2012,29 @@ class MoodPressController extends ChangeNotifier {
   Future<void> clearAfgevinkteBoodschappen() async {
     boodschappen.removeWhere((item) => item.afgevinkt);
     await saveBoodschappen();
+  }
+
+  Future<void> saveMaaltijden() async {
+    try {
+      await _storage.write(key: _maaltijdenKey, value: jsonEncode(maaltijden.map((item) => item.toJson()).toList()));
+    } catch (_) {
+      storageNotice = 'Je maaltijdplanner kon niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> saveMaaltijd({required String datum, required String moment, required String gerecht, String notitie = '', String? id}) async {
+    final clean = gerecht.trim();
+    if (clean.isEmpty) return;
+    final index = id == null ? -1 : maaltijden.indexWhere((item) => item.id == id);
+    final item = MaaltijdItem(id: id ?? DateTime.now().microsecondsSinceEpoch.toString(), datum: datum, moment: moment, gerecht: clean, notitie: notitie.trim());
+    if (index >= 0) { maaltijden[index] = item; } else { maaltijden.add(item); }
+    await saveMaaltijden();
+  }
+
+  Future<void> deleteMaaltijd(String id) async {
+    maaltijden.removeWhere((item) => item.id == id);
+    await saveMaaltijden();
   }
 
   Future<void> saveHuishoudTaken() async {
@@ -2437,6 +2487,7 @@ class MoodPressController extends ChangeNotifier {
       'signaalplan': signaalplan.toJson(),
       'boodschappen': boodschappen.map((item) => item.toJson()).toList(),
       'huishoudTaken': huishoudTaken.map((item) => item.toJson()).toList(),
+      'maaltijden': maaltijden.map((item) => item.toJson()).toList(),
       'photos': photos,
     };
 
@@ -2600,6 +2651,9 @@ class MoodPressController extends ChangeNotifier {
               .toList()
           : <BoodschappenItem>[];
 
+      final rawMeals = document['maaltijden'];
+      final restoredMeals = rawMeals is List ? rawMeals.whereType<Map<String, dynamic>>().map(MaaltijdItem.fromJson).where((item) => item.datum.isNotEmpty && item.gerecht.trim().isNotEmpty).toList() : <MaaltijdItem>[];
+
       final rawHuishoudTaken = document['huishoudTaken'];
       final restoredHuishoudTaken = rawHuishoudTaken is List
           ? rawHuishoudTaken.whereType<Map<String, dynamic>>()
@@ -2654,6 +2708,7 @@ class MoodPressController extends ChangeNotifier {
         _huishoudTakenKey: jsonEncode(
           restoredHuishoudTaken.map((item) => item.toJson()).toList(),
         ),
+        _maaltijdenKey: jsonEncode(restoredMeals.map((item) => item.toJson()).toList()),
       };
       final previousStorage = <String, String?>{};
       for (final key in nextStorage.keys) {
@@ -2701,6 +2756,7 @@ class MoodPressController extends ChangeNotifier {
       huishoudTaken
         ..clear()
         ..addAll(restoredHuishoudTaken);
+      maaltijden..clear()..addAll(restoredMeals);
       storageNotice = null;
       notifyListeners();
     } catch (_) {
@@ -3354,8 +3410,8 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     _notificationSyncTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden', 'Maaltijdplanner'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined, Icons.restaurant_menu_outlined];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -3527,6 +3583,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
           SignaalplanPage(controller: widget.controller),
           BoodschappenPage(controller: widget.controller),
           HuishoudenPage(controller: widget.controller),
+          MaaltijdplannerPage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
@@ -10643,4 +10700,74 @@ class _SpeakButtonState extends State<SpeakButton> {
           color: widget.enabled ? _brand : _muted,
         ),
       );
+}
+
+class MaaltijdplannerPage extends StatefulWidget {
+  const MaaltijdplannerPage({super.key, required this.controller});
+  final MoodPressController controller;
+  @override
+  State<MaaltijdplannerPage> createState() => _MaaltijdplannerPageState();
+}
+
+class _MaaltijdplannerPageState extends State<MaaltijdplannerPage> {
+  DateTime selectedDate = DateUtils.dateOnly(DateTime.now());
+  String _dateKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _edit(String moment, [MaaltijdItem? item]) async {
+    final meal = TextEditingController(text: item?.gerecht ?? '');
+    final note = TextEditingController(text: item?.notitie ?? '');
+    final save = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(item == null ? '$moment toevoegen' : '$moment aanpassen'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: meal, autofocus: true, decoration: const InputDecoration(labelText: 'Wat ga je eten?')),
+        TextField(controller: note, decoration: const InputDecoration(labelText: 'Notitie (optioneel)')),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuleren')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Opslaan')),
+      ],
+    ));
+    if (save == true) {
+      await widget.controller.saveMaaltijd(datum: _dateKey(selectedDate), moment: moment, gerecht: meal.text, notitie: note.text, id: item?.id);
+    }
+    meal.dispose(); note.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.controller,
+    builder: (context, _) {
+      final meals = widget.controller.maaltijden.where((m) => m.datum == _dateKey(selectedDate)).toList();
+      const moments = ['Ontbijt', 'Lunch', 'Avondeten'];
+      return PageFrame(title: 'Maaltijdplanner', subtitle: 'Een rustig overzicht van je maaltijden.', child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(child: ListTile(
+            title: Text('${selectedDate.day.toString().padLeft(2, '0')}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.year}'),
+            subtitle: const Text('Kies een dag'),
+            trailing: IconButton(icon: const Icon(Icons.edit_calendar_outlined), onPressed: () async {
+              final d = await showDatePicker(context: context, initialDate: selectedDate, firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (d != null) setState(() => selectedDate = DateUtils.dateOnly(d));
+            }),
+          )),
+          for (final moment in moments) Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [Expanded(child: Text(moment, style: const TextStyle(fontWeight: FontWeight.w700, color: _ink))), IconButton(onPressed: () => _edit(moment), icon: const Icon(Icons.add_circle_outline, color: _brand))]),
+              for (final item in meals.where((m) => m.moment == moment)) ListTile(
+                contentPadding: EdgeInsets.zero, title: Text(item.gerecht),
+                subtitle: item.notitie.isEmpty ? null : Text(item.notitie),
+                trailing: Wrap(children: [
+                  IconButton(tooltip: 'Aanpassen', onPressed: () => _edit(moment, item), icon: const Icon(Icons.edit_outlined)),
+                  IconButton(tooltip: 'Verwijderen', onPressed: () => widget.controller.deleteMaaltijd(item.id), icon: const Icon(Icons.delete_outline)),
+                ]),
+              ),
+              if (!meals.any((m) => m.moment == moment)) const Text('Nog niets gepland', style: TextStyle(color: _muted)),
+            ],
+          ))),
+          const Text('Je maaltijden worden lokaal bewaard en meegenomen in je versleutelde back-up.', style: TextStyle(color: _muted, fontSize: 12)),
+        ],
+      ));
+    },
+  );
 }
