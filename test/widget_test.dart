@@ -2497,7 +2497,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.huishoudTaken.single.afgevinkt, isTrue);
-    expect(find.text('Afgerond'), findsOneWidget);
+    expect(find.text('Geen open taken.'), findsOneWidget);
   });
 
 }
