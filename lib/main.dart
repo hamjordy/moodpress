@@ -1880,7 +1880,7 @@ class MoodPressController extends ChangeNotifier {
                   .where((item) => item.datum.isNotEmpty && item.omschrijving.trim().isNotEmpty && item.bedragCent > 0)
               : <BudgetBoeking>[]);
         spaardoelCent = values['spaardoelCent'] is num
-            ? (values['spaardoelCent'] as num).round().clamp(0, 1000000000)
+            ? (values['spaardoelCent'] as num).round().clamp(0, 1000000000).toInt()
             : 0;
       }
     } catch (_) {
@@ -2143,7 +2143,7 @@ class MoodPressController extends ChangeNotifier {
   }
 
   Future<void> setSpaardoelCent(int value) async {
-    spaardoelCent = value.clamp(0, 1000000000);
+    spaardoelCent = value.clamp(0, 1000000000).toInt();
     await saveBudget();
   }
 
@@ -2795,7 +2795,7 @@ class MoodPressController extends ChangeNotifier {
               .toList()
           : <BudgetBoeking>[];
       final restoredSavingsGoal = budgetMap['spaardoelCent'] is num
-          ? (budgetMap['spaardoelCent'] as num).round().clamp(0, 1000000000)
+          ? (budgetMap['spaardoelCent'] as num).round().clamp(0, 1000000000).toInt()
           : 0;
 
       final rawMeals = document['maaltijden'];
@@ -11094,13 +11094,12 @@ class _BudgetplannerPageState extends State<BudgetplannerPage> {
     },
   );
 
-  Widget _budgetSummaryCard(String label, int amount, IconData icon) => Expanded(
-    child: Card(child: Padding(padding: const EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: _brand),
-      const SizedBox(height: 7),
-      Text(label, style: const TextStyle(color: _muted)),
-      const SizedBox(height: 3),
-      Text(_money(amount), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-    ]))),
-  );
+  Widget _budgetSummaryCard(String label, int amount, IconData icon) =>
+      Card(child: Padding(padding: const EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: _brand),
+        const SizedBox(height: 7),
+        Text(label, style: const TextStyle(color: _muted)),
+        const SizedBox(height: 3),
+        Text(_money(amount), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+      ])));
 }
