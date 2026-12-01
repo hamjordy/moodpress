@@ -1069,6 +1069,56 @@ void main() {
     expect(first, greaterThan(0));
   });
 
+  test('background reminder schedule skips completed and past reminders and caps its queue', () {
+    final now = DateTime(2026, 12, 3, 8, 50);
+    final plans = <String, List<DayActivity>>{
+      '2026-12-03': [
+        DayActivity(id: 'soon', title: 'Naar werk', time: '09:00'),
+        DayActivity(id: 'done', title: 'Afgerond', time: '09:00', done: true),
+        DayActivity(id: 'past', title: 'Te laat', time: '08:00'),
+      ],
+      '2026-12-04': [
+        DayActivity(id: 'tomorrow', title: 'Begeleiding', time: '10:00'),
+      ],
+    };
+
+    List<DayActivity> activitiesFor(DateTime day) {
+      final year = day.year.toString().padLeft(4, '0');
+      final month = day.month.toString().padLeft(2, '0');
+      final date = day.day.toString().padLeft(2, '0');
+      final key = year + '-' + month + '-' + date;
+      return plans[key] ?? const <DayActivity>[];
+    }
+
+    final schedule = buildActivityReminderSchedule(
+      now: now,
+      activitiesFor: activitiesFor,
+    );
+
+    expect(schedule.map((entry) => entry.activityId), [
+      'soon', 'soon', 'soon', 'tomorrow', 'tomorrow', 'tomorrow',
+    ]);
+    expect(schedule.map((entry) => entry.minutesBefore), [15, 5, 0, 15, 5, 0]);
+    expect(schedule.first.scheduledAt, DateTime(2026, 12, 3, 8, 50));
+    expect(schedule.last.scheduledAt, DateTime(2026, 12, 4, 10, 0));
+    expect(
+      buildActivityReminderSchedule(
+        now: now,
+        activitiesFor: activitiesFor,
+        maxNotifications: 2,
+      ),
+      hasLength(2),
+    );
+    expect(
+      buildActivityReminderSchedule(
+        now: now,
+        activitiesFor: activitiesFor,
+        horizonDays: 0,
+      ),
+      isEmpty,
+    );
+  });
+
   test('activity reminder is due only at its planned minute and when unfinished', () {
     final activity = DayActivity(
       id: 'reminder-1',
