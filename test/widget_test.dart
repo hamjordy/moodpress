@@ -1141,6 +1141,60 @@ void main() {
         )));
   });
 
+  test('standalone medication reminder serializes safely and keeps legacy defaults', () {
+    const item = MedicatieHerinnering(
+      id: 'morning-tablet',
+      naam: 'Ochtendmedicatie',
+      tijd: '08:30',
+      weekdagen: [1, 3, 5],
+      instructie: 'Na het ontbijt',
+      startDatum: '2026-12-01',
+      eindDatum: '2026-12-31',
+      herinneringMinuten: [15, 5, 0],
+    );
+    final restored = MedicatieHerinnering.fromJson(item.toJson());
+    expect(restored.naam, 'Ochtendmedicatie');
+    expect(restored.weekdagen, [1, 3, 5]);
+    expect(restored.instructie, 'Na het ontbijt');
+    expect(restored.eindDatum, '2026-12-31');
+    expect(restored.herinneringMinuten, [15, 5, 0]);
+
+    final legacy = MedicatieHerinnering.fromJson({'id': 'legacy', 'naam': 'Avond', 'tijd': '20:00'});
+    expect(legacy.weekdagen, [1, 2, 3, 4, 5, 6, 7]);
+    expect(legacy.actief, isTrue);
+  });
+
+  test('standalone medication schedule respects weekdays, date range and active state', () {
+    final medication = MedicatieHerinnering(
+      id: 'weekday-med',
+      naam: 'Medicatie',
+      tijd: '09:00',
+      weekdagen: [1, 3],
+      startDatum: '2026-12-01',
+      eindDatum: '2026-12-10',
+      herinneringMinuten: [10],
+    );
+    final schedule = buildMedicationReminderSchedule(
+      now: DateTime(2026, 12, 1, 8, 0),
+      medications: [medication],
+      horizonDays: 4,
+    );
+    expect(schedule.map((entry) => entry.scheduledAt), [
+      DateTime(2026, 12, 1, 8, 50),
+      DateTime(2026, 12, 1, 9, 0),
+      DateTime(2026, 12, 2, 8, 50),
+      DateTime(2026, 12, 2, 9, 0),
+    ]);
+    final paused = buildMedicationReminderSchedule(
+      now: DateTime(2026, 12, 1, 8, 0),
+      medications: [MedicatieHerinnering(
+        id: 'paused', naam: 'Pauze', tijd: '09:00', weekdagen: [1], actief: false,
+      )],
+      horizonDays: 1,
+    );
+    expect(paused, isEmpty);
+  });
+
   test('medication reminder offsets are configurable and keep the scheduled-time alert', () {
     final schedule = buildActivityReminderSchedule(
       now: DateTime(2026, 12, 3, 8, 0),
