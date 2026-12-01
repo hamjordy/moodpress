@@ -7,6 +7,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:moodpress/main.dart';
 
 void main() {
+  test('prikkelmeting bewaart energieniveau en leest oude metingen terug', () {
+    final meting = PrikkelMeting(
+      id: 'energy-check',
+      level: 4,
+      createdAt: DateTime(2026, 12, 1, 10),
+      note: 'Drukke ochtend',
+      energy: 2,
+    );
+
+    final restored = PrikkelMeting.fromJson(meting.toJson());
+    expect(restored.level, 4);
+    expect(restored.energy, 2);
+    expect(restored.note, 'Drukke ochtend');
+
+    final legacy = PrikkelMeting.fromJson({
+      'id': 'legacy',
+      'level': 3,
+      'createdAt': '2026-12-01T10:00:00',
+    });
+    expect(legacy.energy, 3);
+  });
+
   test('a new one-off activity stays on the exact selected date', () {
     final activity = DayActivity(
       id: 'one-day',
