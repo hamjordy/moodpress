@@ -2500,4 +2500,67 @@ void main() {
     expect(controller.huishoudTaken.single.afgevinkt, isTrue);
   });
 
+
+  test('budget booking serializes amounts in cents and supports older optional fields', () {
+    const booking = BudgetBoeking(
+      id: 'rent',
+      datum: '2026-12-01',
+      type: 'uitgave',
+      omschrijving: 'Huur',
+      bedragCent: 82500,
+      categorie: 'Wonen',
+      notitie: 'December',
+    );
+    final restored = BudgetBoeking.fromJson(booking.toJson());
+    expect(restored.id, 'rent');
+    expect(restored.bedragCent, 82500);
+    expect(restored.categorie, 'Wonen');
+    expect(restored.notitie, 'December');
+
+    final legacy = BudgetBoeking.fromJson({
+      'id': 'old',
+      'datum': '2026-12-02',
+      'omschrijving': 'Boodschappen',
+      'bedragCent': 1250,
+    });
+    expect(legacy.type, 'uitgave');
+    expect(legacy.categorie, 'Overig');
+  });
+
+  test('budget overview totals only entries in the selected month', () {
+    final entries = [
+      const BudgetBoeking(id: 'salary', datum: '2026-12-01', type: 'inkomst', omschrijving: 'Salaris', bedragCent: 200000),
+      const BudgetBoeking(id: 'rent', datum: '2026-12-02', type: 'uitgave', omschrijving: 'Huur', bedragCent: 85000),
+      const BudgetBoeking(id: 'food', datum: '2026-12-03', type: 'uitgave', omschrijving: 'Boodschappen', bedragCent: 25000),
+      const BudgetBoeking(id: 'november', datum: '2026-11-30', type: 'inkomst', omschrijving: 'Oud', bedragCent: 50000),
+    ];
+
+    final overview = berekenBudgetOverzicht(entries, maand: '2026-12');
+    expect(overview.inkomstenCent, 200000);
+    expect(overview.uitgavenCent, 110000);
+    expect(overview.saldoCent, 90000);
+  });
+
+  testWidgets('budget planner displays monthly totals and savings goal', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = MoodPressController(
+      initialBudgetBoekingen: const [
+        BudgetBoeking(id: 'salary', datum: '2026-12-01', type: 'inkomst', omschrijving: 'Salaris', bedragCent: 200000),
+        BudgetBoeking(id: 'rent', datum: '2026-12-02', type: 'uitgave', omschrijving: 'Huur', bedragCent: 85000),
+      ],
+      initialSavingsGoalCent: 100000,
+    );
+    await tester.pumpWidget(MaterialApp(home: Material(child: BudgetplannerPage(controller: controller))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budgetplanner'), findsOneWidget);
+    expect(find.text('Salaris'), findsOneWidget);
+    expect(find.text('Huur'), findsOneWidget);
+    expect(find.text('100% van je spaardoel'), findsOneWidget);
+  });
+
 }
