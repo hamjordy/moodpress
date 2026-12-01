@@ -1631,8 +1631,12 @@ class MoodPressNotificationService {
 
     final now = DateTime.now();
     final entries = <ActivityReminderScheduleEntry>[
-      ...buildActivityReminderSchedule(now: now, activitiesFor: controller.activitiesFor),
-      ...buildMedicationReminderSchedule(now: now, medications: controller.medicatieHerinneringen),
+      ...buildActivityReminderSchedule(
+        now: now, activitiesFor: controller.activitiesFor, maxNotifications: 300,
+      ),
+      ...buildMedicationReminderSchedule(
+        now: now, medications: controller.medicatieHerinneringen, maxNotifications: 150,
+      ),
     ];
     for (final entry in entries) {
       final body = entry.isMedication
