@@ -554,6 +554,31 @@ class RustplanActiviteit {
   );
 }
 
+class PersoonlijkSignaalplan {
+  const PersoonlijkSignaalplan({
+    this.groen = '',
+    this.oranje = '',
+    this.rood = '',
+  });
+
+  final String groen;
+  final String oranje;
+  final String rood;
+
+  Map<String, dynamic> toJson() => {
+    'groen': groen,
+    'oranje': oranje,
+    'rood': rood,
+  };
+
+  factory PersoonlijkSignaalplan.fromJson(Map<String, dynamic> json) =>
+      PersoonlijkSignaalplan(
+        groen: json['groen'] is String ? json['groen'] as String : '',
+        oranje: json['oranje'] is String ? json['oranje'] as String : '',
+        rood: json['rood'] is String ? json['rood'] as String : '',
+      );
+}
+
 class PrikkelMeting {
   const PrikkelMeting({
     required this.id,
@@ -1223,6 +1248,7 @@ class MoodPressController extends ChangeNotifier {
   static const _dagboekKey = 'moodpress.dagboek.v1';
   static const _rustplanKey = 'moodpress.rustplan.v1';
   static const _begeleidingKey = 'moodpress.begeleiding.v1';
+  static const _signaalplanKey = 'moodpress.signaalplan.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1234,6 +1260,7 @@ class MoodPressController extends ChangeNotifier {
   final List<DagboekNotitie> dagboekNotities = <DagboekNotitie>[];
   final List<RustplanActiviteit> rustplanActiviteiten = <RustplanActiviteit>[];
   final List<BegeleidingsMoment> begeleidingsMomenten = <BegeleidingsMoment>[];
+  PersoonlijkSignaalplan signaalplan = const PersoonlijkSignaalplan();
   Map<String, String> support = {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
@@ -1410,6 +1437,18 @@ class MoodPressController extends ChangeNotifier {
     }
 
     try {
+      final savedSignalPlan = await _storage.read(key: _signaalplanKey);
+      if (savedSignalPlan != null) {
+        signaalplan = PersoonlijkSignaalplan.fromJson(
+          jsonDecode(savedSignalPlan) as Map<String, dynamic>,
+        );
+      }
+    } catch (_) {
+      signaalplan = const PersoonlijkSignaalplan();
+      storageNotice ??= 'Je persoonlijke signaleringsplan kon niet worden gelezen.';
+    }
+
+    try {
       final savedBegeleiding = await _storage.read(key: _begeleidingKey);
       if (savedBegeleiding != null) {
         final values = jsonDecode(savedBegeleiding) as List<dynamic>;
@@ -1578,6 +1617,19 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       storageNotice = 'Je weekplanning kon niet veilig worden opgeslagen.';
     }
+  }
+
+  Future<void> saveSignaalplan(PersoonlijkSignaalplan plan) async {
+    signaalplan = plan;
+    try {
+      await _storage.write(
+        key: _signaalplanKey,
+        value: jsonEncode(plan.toJson()),
+      );
+    } catch (_) {
+      storageNotice = 'Je persoonlijke signaleringsplan kon niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
   }
 
   Future<void> saveBegeleidingsMoment(BegeleidingsMoment moment) async {
@@ -2781,8 +2833,8 @@ class _MoodPressShellState extends State<MoodPressShell> {
     _reminderTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -2841,7 +2893,7 @@ class _MoodPressShellState extends State<MoodPressShell> {
                 ),
               ),
               const SizedBox(height: 12),
-              for (final index in const [3, 4, 5, 6])
+              for (final index in const [3, 4, 5, 6, 7, 8])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: ListTile(
@@ -2951,6 +3003,7 @@ class _MoodPressShellState extends State<MoodPressShell> {
           DagboekPage(controller: widget.controller),
           RustplanPage(controller: widget.controller),
           BegeleidingPage(controller: widget.controller),
+          SignaalplanPage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
@@ -8138,6 +8191,153 @@ class _DagboekPageState extends State<DagboekPage> {
       ),
     );
   }
+}
+
+class SignaalplanPage extends StatefulWidget {
+  const SignaalplanPage({super.key, required this.controller});
+  final MoodPressController controller;
+
+  @override
+  State<SignaalplanPage> createState() => _SignaalplanPageState();
+}
+
+class _SignaalplanPageState extends State<SignaalplanPage> {
+  late final TextEditingController _groen;
+  late final TextEditingController _oranje;
+  late final TextEditingController _rood;
+
+  @override
+  void initState() {
+    super.initState();
+    final plan = widget.controller.signaalplan;
+    _groen = TextEditingController(text: plan.groen);
+    _oranje = TextEditingController(text: plan.oranje);
+    _rood = TextEditingController(text: plan.rood);
+  }
+
+  @override
+  void dispose() {
+    _groen.dispose();
+    _oranje.dispose();
+    _rood.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    await widget.controller.saveSignaalplan(PersoonlijkSignaalplan(
+      groen: _groen.text.trim(),
+      oranje: _oranje.text.trim(),
+      rood: _rood.text.trim(),
+    ));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Je signaleringsplan is opgeslagen.')),
+    );
+  }
+
+  Widget _section({
+    required String title,
+    required String hint,
+    required TextEditingController controller,
+    required Color color,
+    required IconData icon,
+  }) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(17),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(19),
+      border: Border.all(color: color.withValues(alpha: 0.45), width: 1.4),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Icon(icon, color: color, size: 23),
+          const SizedBox(width: 9),
+          Expanded(child: Text(title, style: const TextStyle(
+            color: _ink, fontSize: 17, fontWeight: FontWeight.w800,
+          ))),
+        ]),
+        const SizedBox(height: 7),
+        Text(hint, style: const TextStyle(color: _muted, height: 1.4)),
+        const SizedBox(height: 11),
+        TextField(
+          controller: controller,
+          minLines: 3,
+          maxLines: 6,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText: 'Beschrijf wat jij merkt en wat jou helpt…',
+            alignLabelWithHint: true,
+            border: OutlineInputBorder(),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    title: 'Mijn signaleringsplan',
+    subtitle: 'Herken hoe het met je gaat en spreek af wat jou op ieder moment kan helpen.',
+    action: FilledButton.icon(
+      onPressed: _save,
+      icon: const Icon(Icons.save_outlined),
+      label: const Text('Opslaan'),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: _brandPale,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Text(
+            'Vul dit samen met iemand die je vertrouwt in. Er is geen goed of fout. '
+            'Je kunt het plan altijd aanpassen aan wat voor jou werkt.',
+            style: TextStyle(color: _ink, height: 1.5),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _section(
+          title: 'Groen – het gaat goed',
+          hint: 'Hoe merk je dat je lekker in je vel zit? Wat helpt om dit vast te houden?',
+          controller: _groen,
+          color: const Color(0xFF27965B),
+          icon: Icons.check_circle_outline_rounded,
+        ),
+        const SizedBox(height: 12),
+        _section(
+          title: 'Oranje – het wordt moeilijker',
+          hint: 'Welke signalen merk je als spanning oploopt? Wat kan iemand doen om je te helpen?',
+          controller: _oranje,
+          color: const Color(0xFFE59A22),
+          icon: Icons.warning_amber_rounded,
+        ),
+        const SizedBox(height: 12),
+        _section(
+          title: 'Rood – ik heb direct rust en hulp nodig',
+          hint: 'Wat zijn jouw duidelijke signalen? Wie kan je helpen en wat moet er dan gebeuren?',
+          controller: _rood,
+          color: const Color(0xFFD94B55),
+          icon: Icons.error_outline_rounded,
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _save,
+            icon: const Icon(Icons.save_rounded),
+            label: const Text('Signaleringsplan opslaan'),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class RustplanPage extends StatelessWidget {
