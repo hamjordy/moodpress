@@ -2497,7 +2497,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.huishoudTaken.single.afgevinkt, isTrue);
-    expect(find.text('Afgerond'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) => widget is Checkbox && widget.value == true),
+      findsOneWidget,
+    );
   });
 
 }
