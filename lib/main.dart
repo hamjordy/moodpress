@@ -11263,7 +11263,10 @@ class _MedicatiePageState extends State<MedicatiePage> {
                         firstDate: DateTime(2000), lastDate: DateTime(2100),
                         helpText: 'Startdatum',
                       );
-                      if (picked != null) update(() {\n                        startDate = DateUtils.dateOnly(picked);\n                        if (endDate != null && endDate!.isBefore(startDate)) endDate = null;\n                      });
+                      if (picked != null) update(() {
+                        startDate = DateUtils.dateOnly(picked);
+                        if (endDate != null && endDate!.isBefore(startDate)) endDate = null;
+                      });
                     },
                     icon: const Icon(Icons.event_outlined),
                     label: Text('Start: ${_dateLabel(_dateKey(startDate))}'),
