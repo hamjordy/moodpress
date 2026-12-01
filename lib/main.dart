@@ -1459,6 +1459,7 @@ class ActivityReminderScheduleEntry {
     required this.activityId,
     required this.scheduledAt,
     required this.minutesBefore,
+    required this.isMedication,
   });
 
   final int id;
