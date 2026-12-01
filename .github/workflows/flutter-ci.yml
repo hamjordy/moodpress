@@ -83,6 +83,36 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android .
+      - name: Ensure Android plugin repositories include Google and Maven Central
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/settings.gradle.kts")
+          content = path.read_text()
+          start = content.find("pluginManagement")
+          if start < 0:
+              raise SystemExit("Could not find pluginManagement in generated Android settings")
+          repositories_start = content.find("repositories {", start)
+          if repositories_start < 0:
+              raise SystemExit("Could not find pluginManagement repositories")
+          repositories_end = content.find("}", repositories_start)
+          if repositories_end < 0:
+              raise SystemExit("Could not find end of pluginManagement repositories")
+          block = content[repositories_start:repositories_end]
+          additions = []
+          if "google()" not in block:
+              additions.append("        google()")
+          if "mavenCentral()" not in block:
+              additions.append("        mavenCentral()")
+          if additions:
+              insertion = "\\n".join(additions) + "\\n"
+              insert_at = repositories_start + len("repositories {")
+              content = content[:insert_at] + "\\n" + insertion + content[insert_at:]
+              path.write_text(content)
+          print("Android plugin repositories include Google and Maven Central.")
+          PY
       - name: Apply MoodPress Android launcher icon
         shell: bash
         run: |
