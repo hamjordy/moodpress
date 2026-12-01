@@ -1169,7 +1169,7 @@ void main() {
       id: 'weekday-med',
       naam: 'Medicatie',
       tijd: '09:00',
-      weekdagen: [1, 3],
+      weekdagen: [2, 3],
       startDatum: '2026-12-01',
       eindDatum: '2026-12-10',
       herinneringMinuten: [10],
