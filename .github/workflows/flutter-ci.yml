@@ -270,23 +270,23 @@ jobs:
           if "isCoreLibraryDesugaringEnabled = true" not in content:
               content = content.replace(
                   "compileOptions {",
-                  "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true",
+                  "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
                   1,
               )
           if "coreLibraryDesugaring(" not in content:
               if "dependencies {" not in content:
-                  content += "\\ndependencies {\\n    coreLibraryDesugaring(\\\"com.android.tools:desugar_jdk_libs:2.1.4\\\")\\n}\\n"
+                  content += "\ndependencies {\n    coreLibraryDesugaring(\\"com.android.tools:desugar_jdk_libs:2.1.4\\")\n}\n"
               else:
                   content = content.replace(
                       "dependencies {",
-                      "dependencies {\\n    coreLibraryDesugaring(\\\"com.android.tools:desugar_jdk_libs:2.1.4\\\")",
+                      "dependencies {\n    coreLibraryDesugaring(\\"com.android.tools:desugar_jdk_libs:2.1.4\\")",
                       1,
                   )
           path.write_text(content)
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
-          permission = '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\\n'
+          permission = '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n'
           if "android.permission.RECEIVE_BOOT_COMPLETED" not in xml:
               xml = xml.replace("<application", permission + "    <application", 1)
           receivers = """        <receiver
