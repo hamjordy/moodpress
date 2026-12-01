@@ -3023,7 +3023,7 @@ class BegeleidingPage extends StatelessWidget {
     final naam = TextEditingController(text: bestaand?.naam ?? '');
     final locatie = TextEditingController(text: bestaand?.locatie ?? '');
     final notitie = TextEditingController(text: bestaand?.notitie ?? '');
-    final dagen = Set<int>.from(bestaand?.dagen ?? <int>{1, 2, 3, 4, 5});
+    final dagen = Set<int>.from(bestaand?.dagen ?? <int>[1, 2, 3, 4, 5]);
     var start = bestaand?.starttijd ?? '09:00';
     var einde = bestaand?.eindtijd ?? '10:00';
     final resultaat = await showDialog<bool>(
