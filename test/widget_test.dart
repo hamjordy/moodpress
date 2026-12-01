@@ -310,6 +310,20 @@ void main() {
     expect(find.text('Mijn planning').last, findsOneWidget);
   });
 
+  test('weekly prikkel trend also calculates average energy and empty weeks', () {
+    final today = DateTime(2026, 12, 1);
+    final measurements = [
+      PrikkelMeting(id: 'one', level: 4, energy: 2, createdAt: DateTime(2026, 12, 1, 9)),
+      PrikkelMeting(id: 'two', level: 2, energy: 4, createdAt: DateTime(2026, 12, 2, 9)),
+    ];
+    final trend = maakPrikkelWeekTrend(measurements, vandaag: today, aantalWeken: 2);
+    expect(trend, hasLength(2));
+    expect(trend.first.averageLevel, isNull);
+    expect(trend.first.averageEnergy, isNull);
+    expect(trend.last.averageLevel, 3.0);
+    expect(trend.last.averageEnergy, 3.0);
+    expect(trend.last.count, 2);
+  });
   test('diary note keeps its date, feeling and text when serialized', () {
     final note = DagboekNotitie(
       date: DateTime(2026, 11, 25),
