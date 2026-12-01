@@ -621,6 +621,7 @@ void main() {
       SettingsPage(controller: controller),
       DagboekPage(controller: controller),
       RustplanPage(controller: controller),
+      BoodschappenPage(controller: controller),
     ];
     const names = [
       'Vandaag',
@@ -630,6 +631,7 @@ void main() {
       'Instellingen',
       'Dagboek',
       'Rustplan',
+      'Boodschappenlijst',
     ];
 
     for (var index = 0; index < pages.length; index++) {
@@ -2163,6 +2165,21 @@ void main() {
 
     final all = filterPrikkelMetingen(measurements, vandaag: today);
     expect(all, hasLength(5));
+  });
+
+  testWidgets('shopping list shows a calm empty state and add action', (tester) async {
+    final controller = MoodPressController()..ready = true;
+    await tester.view.setPhysicalSize(const Size(430, 900));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(
+      body: BoodschappenPage(controller: controller),
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Je lijst is nog leeg'), findsOneWidget);
+    expect(find.text('Artikel toevoegen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('shopping list item round-trips optional quantity and checked state', () {
