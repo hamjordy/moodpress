@@ -14,6 +14,7 @@ import 'package:cryptography/helpers.dart' show randomBytes;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -1630,6 +1631,7 @@ class MoodPressController extends ChangeNotifier {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
     'person': '',
+    'phone': '',
   };
   MoodPressPreferences preferences = const MoodPressPreferences();
   String? feeling;
@@ -1708,7 +1710,12 @@ class MoodPressController extends ChangeNotifier {
       if (savedSupport != null) {
         hasExistingLocalData = true;
         final values = jsonDecode(savedSupport) as Map<String, dynamic>;
-        support = values.map((key, value) => MapEntry(key, value.toString()));
+        support = {
+          'help': values['help']?.toString() ?? 'Ik wil even rust en één ding tegelijk doen.',
+          'place': values['place']?.toString() ?? 'Een rustige plek waar ik mij prettig voel.',
+          'person': values['person']?.toString() ?? '',
+          'phone': values['phone']?.toString() ?? '',
+        };
       }
     } catch (_) {
       storageNotice ??= 'Je steunplan kon niet worden gelezen.';
@@ -2817,6 +2824,7 @@ class MoodPressController extends ChangeNotifier {
         'help': rawSupport['help']?.toString() ?? '',
         'place': rawSupport['place']?.toString() ?? '',
         'person': rawSupport['person']?.toString() ?? '',
+        'phone': rawSupport['phone']?.toString() ?? '',
       };
 
       final rawPreferences = document['preferences'];
@@ -8609,6 +8617,55 @@ class SupportPage extends StatelessWidget {
           SupportCard(title: 'Een plek waar ik rust vind', value: controller.support['place'] ?? '', icon: Icons.home_outlined, edit: () => editSupport(context, controller, 'place', 'Een plek waar ik rust vind')),
           const SizedBox(height: 10),
           SupportCard(title: 'Iemand die mij kan helpen', value: (controller.support['person'] ?? '').isEmpty ? 'Nog niet ingevuld' : controller.support['person']!, icon: Icons.people_outline, edit: () => editSupport(context, controller, 'person', 'Iemand die mij kan helpen')),
+          const SizedBox(height: 10),
+          SupportCard(title: 'Telefoonnummer contactpersoon', value: (controller.support['phone'] ?? '').isEmpty ? 'Nog niet ingevuld' : controller.support['phone']!, icon: Icons.phone_outlined, edit: () => editSupport(context, controller, 'phone', 'Telefoonnummer contactpersoon')),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () async {
+                final phone = (controller.support['phone'] ?? '').trim();
+                final normalized = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+                if (normalized.isEmpty) {
+                  await editSupport(context, controller, 'phone', 'Telefoonnummer contactpersoon');
+                  return;
+                }
+                final uri = Uri(scheme: 'tel', path: normalized);
+                final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                if (!launched && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Bellen wordt op dit apparaat niet ondersteund.')),
+                  );
+                }
+              },
+              icon: const Icon(Icons.call_outlined),
+              label: const Text('Bel mijn contactpersoon'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Even rust nemen'),
+                  content: const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Je hoeft nu niet alles op te lossen.'),
+                    SizedBox(height: 12),
+                    SimpleStep(number: '1', text: 'Zet je voeten op de grond en adem rustig uit.'),
+                    SimpleStep(number: '2', text: 'Kijk om je heen en noem drie dingen die je ziet.'),
+                    SimpleStep(number: '3', text: 'Kies één kleine volgende stap of bel iemand die je vertrouwt.'),
+                  ]),
+                  actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Ik ben er klaar voor'))],
+                ),
+              ),
+              icon: const Icon(Icons.self_improvement_outlined),
+              label: const Text('Rustknop'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+          ),
           const SizedBox(height: 24),
           const Text(
             'Als het even te veel wordt',
