@@ -303,10 +303,12 @@ void main() {
         '${tuesday.year.toString().padLeft(4, '0')}-'
         '${tuesday.month.toString().padLeft(2, '0')}-'
         '${tuesday.day.toString().padLeft(2, '0')}';
-    await tester.tap(find.byKey(ValueKey('week-day-$dateKey')));
+    final selectedDay = find.byKey(ValueKey('week-day-$dateKey'));
+    await tester.ensureVisible(selectedDay);
+    await tester.tap(selectedDay);
     await tester.pumpAndSettle();
 
-    expect(controller.selectedDate, DateTime(tuesday.year, tuesday.month, tuesday.day));
+    expect(controller.selectedDate, DateUtils.dateOnly(tuesday));
     expect(find.text('Mijn planning').last, findsOneWidget);
   });
 
