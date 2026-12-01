@@ -1496,7 +1496,7 @@ List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
       final isMedication = activity.symbol == '💊' ||
           activity.title.toLowerCase().contains('medicatie');
       final reminderOffsets = isMedication
-          ? (activity.medicationReminderMinutes.toSet().toList()..sort((a, b) => b.compareTo(a)))
+          ? ({...activity.medicationReminderMinutes, 0}.toList()..sort((a, b) => b.compareTo(a)))
           : const [15, 5, 0];
       for (final minutesBefore in reminderOffsets) {
         final reminderAt = activityReminderDateTime(day, activity.time, minutesBefore);
