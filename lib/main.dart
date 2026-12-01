@@ -629,6 +629,41 @@ class RustplanActiviteit {
   );
 }
 
+class MedicatieHerinnering {
+  const MedicatieHerinnering({
+    required this.id, required this.naam, required this.tijd,
+    required this.weekdagen, this.instructie = '', this.startDatum = '',
+    this.eindDatum, this.herinneringMinuten = const <int>[15, 5, 0],
+    this.actief = true,
+  });
+  final String id, naam, tijd, instructie, startDatum;
+  final String? eindDatum;
+  final List<int> weekdagen, herinneringMinuten;
+  final bool actief;
+  Map<String, dynamic> toJson() => {
+    'id': id, 'naam': naam, 'tijd': tijd, 'weekdagen': weekdagen,
+    'instructie': instructie, 'startDatum': startDatum,
+    'eindDatum': eindDatum, 'herinneringMinuten': herinneringMinuten,
+    'actief': actief,
+  };
+  factory MedicatieHerinnering.fromJson(Map<String, dynamic> json) =>
+      MedicatieHerinnering(
+        id: json['id']?.toString() ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        naam: json['naam']?.toString() ?? '',
+        tijd: json['tijd']?.toString() ?? '09:00',
+        weekdagen: json['weekdagen'] is List
+            ? ((json['weekdagen'] as List).whereType<int>().where((d) => d >= 1 && d <= 7).toSet().toList()..sort())
+            : <int>[1, 2, 3, 4, 5, 6, 7],
+        instructie: json['instructie']?.toString() ?? '',
+        startDatum: json['startDatum']?.toString() ?? '',
+        eindDatum: json['eindDatum'] is String ? json['eindDatum'] as String : null,
+        herinneringMinuten: json['herinneringMinuten'] is List
+            ? ((json['herinneringMinuten'] as List).whereType<int>().where((m) => const [0, 5, 10, 15, 30].contains(m)).toSet().toList()..sort((a, b) => b.compareTo(a)))
+            : const <int>[15, 5, 0],
+        actief: json['actief'] is bool ? json['actief'] as bool : true,
+      );
+}
+
 class BudgetBoeking {
   const BudgetBoeking({
     required this.id,
@@ -1521,6 +1556,42 @@ List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
   return entries;
 }
 
+List<ActivityReminderScheduleEntry> buildMedicationReminderSchedule({
+  required DateTime now,
+  required List<MedicatieHerinnering> medications,
+  int horizonDays = 14,
+  int maxNotifications = 450,
+}) {
+  if (horizonDays <= 0 || maxNotifications <= 0) return const [];
+  final firstDay = DateTime(now.year, now.month, now.day);
+  final entries = <ActivityReminderScheduleEntry>[];
+  for (var offset = 0; offset < horizonDays; offset++) {
+    final day = firstDay.add(Duration(days: offset));
+    final dateKey = _dateKey(day);
+    for (final medication in medications) {
+      if (!medication.actief ||
+          !medication.weekdagen.contains(day.weekday) ||
+          (medication.startDatum.isNotEmpty && dateKey.compareTo(medication.startDatum) < 0) ||
+          (medication.eindDatum != null && dateKey.compareTo(medication.eindDatum!) > 0)) continue;
+      final offsets = ({...medication.herinneringMinuten, 0}.toList()
+        ..sort((a, b) => b.compareTo(a)));
+      for (final minutes in offsets) {
+        final reminderAt = activityReminderDateTime(day, medication.tijd, minutes);
+        if (reminderAt == null || !reminderAt.isAfter(now.add(const Duration(seconds: 20)))) continue;
+        entries.add(ActivityReminderScheduleEntry(
+          id: stableMoodPressNotificationId('medicatie|' + dateKey + '|' + medication.id + '|' + minutes.toString()),
+          activityId: 'medicatie-' + medication.id,
+          scheduledAt: reminderAt,
+          minutesBefore: minutes,
+          isMedication: true,
+        ));
+        if (entries.length >= maxNotifications) return entries;
+      }
+    }
+  }
+  return entries;
+}
+
 class MoodPressNotificationService {
   MoodPressNotificationService._();
 
@@ -1558,10 +1629,11 @@ class MoodPressNotificationService {
     await _plugin.cancelAll();
     if (!controller.preferences.inAppRemindersEnabled) return;
 
-    final entries = buildActivityReminderSchedule(
-      now: DateTime.now(),
-      activitiesFor: controller.activitiesFor,
-    );
+    final now = DateTime.now();
+    final entries = <ActivityReminderScheduleEntry>[
+      ...buildActivityReminderSchedule(now: now, activitiesFor: controller.activitiesFor),
+      ...buildMedicationReminderSchedule(now: now, medications: controller.medicatieHerinneringen),
+    ];
     for (final entry in entries) {
       final body = entry.isMedication
           ? switch (entry.minutesBefore) {
@@ -1606,6 +1678,7 @@ class MoodPressController extends ChangeNotifier {
     List<HuishoudTaak> initialHouseholdTasks = const <HuishoudTaak>[],
     List<MaaltijdItem> initialMeals = const <MaaltijdItem>[],
     List<BudgetBoeking> initialBudgetBoekingen = const <BudgetBoeking>[],
+    List<MedicatieHerinnering> initialMedicatie = const <MedicatieHerinnering>[],
     this.initialSavingsGoalCent = 0,
 
   }) {
@@ -1618,6 +1691,7 @@ class MoodPressController extends ChangeNotifier {
     huishoudTaken.addAll(initialHouseholdTasks);
     maaltijden.addAll(initialMeals);
     budgetBoekingen.addAll(initialBudgetBoekingen);
+    medicatieHerinneringen.addAll(initialMedicatie);
     spaardoelCent = initialSavingsGoalCent;
   }
 
@@ -1636,6 +1710,7 @@ class MoodPressController extends ChangeNotifier {
   static const _huishoudTakenKey = 'moodpress.huishoudtaken.v1';
   static const _maaltijdenKey = 'moodpress.maaltijden.v1';
   static const _budgetKey = 'moodpress.budget.v1';
+  static const _medicatieKey = 'moodpress.medicatie.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1652,6 +1727,7 @@ class MoodPressController extends ChangeNotifier {
   final List<HuishoudTaak> huishoudTaken = <HuishoudTaak>[];
   final List<MaaltijdItem> maaltijden = <MaaltijdItem>[];
   final List<BudgetBoeking> budgetBoekingen = <BudgetBoeking>[];
+  final List<MedicatieHerinnering> medicatieHerinneringen = <MedicatieHerinnering>[];
   int spaardoelCent = 0;
   final int initialSavingsGoalCent;
   Map<String, String> support = {
@@ -1902,6 +1978,21 @@ class MoodPressController extends ChangeNotifier {
     }
 
     try {
+      final savedMedication = await _storage.read(key: _medicatieKey);
+      if (savedMedication != null) {
+        final values = jsonDecode(savedMedication) as List<dynamic>;
+        medicatieHerinneringen
+          ..clear()
+          ..addAll(values.whereType<Map<String, dynamic>>()
+              .map(MedicatieHerinnering.fromJson)
+              .where((item) => item.naam.trim().isNotEmpty && parse24HourTime(item.tijd) != null));
+      }
+    } catch (_) {
+      medicatieHerinneringen.clear();
+      storageNotice ??= 'Je medicatieherinneringen konden niet worden gelezen.';
+    }
+
+    try {
       final savedBudget = await _storage.read(key: _budgetKey);
       if (savedBudget != null) {
         final values = jsonDecode(savedBudget) as Map<String, dynamic>;
@@ -2125,6 +2216,42 @@ class MoodPressController extends ChangeNotifier {
   Future<void> clearAfgevinkteBoodschappen() async {
     boodschappen.removeWhere((item) => item.afgevinkt);
     await saveBoodschappen();
+  }
+
+  Future<void> saveMedicatie() async {
+    try {
+      await _storage.write(key: _medicatieKey,
+        value: jsonEncode(medicatieHerinneringen.map((item) => item.toJson()).toList()));
+    } catch (_) {
+      storageNotice = 'Je medicatieherinneringen konden niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
+    unawaited(MoodPressNotificationService.instance.syncForController(this));
+  }
+
+  Future<void> saveMedicatieHerinnering(MedicatieHerinnering item) async {
+    final index = medicatieHerinneringen.indexWhere((existing) => existing.id == item.id);
+    if (index < 0) { medicatieHerinneringen.add(item); }
+    else { medicatieHerinneringen[index] = item; }
+    medicatieHerinneringen.sort((a, b) => a.tijd.compareTo(b.tijd));
+    await saveMedicatie();
+  }
+
+  Future<void> deleteMedicatieHerinnering(String id) async {
+    medicatieHerinneringen.removeWhere((item) => item.id == id);
+    await saveMedicatie();
+  }
+
+  Future<void> toggleMedicatieHerinnering(String id) async {
+    final index = medicatieHerinneringen.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final item = medicatieHerinneringen[index];
+    medicatieHerinneringen[index] = MedicatieHerinnering(
+      id: item.id, naam: item.naam, tijd: item.tijd, weekdagen: item.weekdagen,
+      instructie: item.instructie, startDatum: item.startDatum, eindDatum: item.eindDatum,
+      herinneringMinuten: item.herinneringMinuten, actief: !item.actief,
+    );
+    await saveMedicatie();
   }
 
   Future<void> saveBudget() async {
@@ -2656,6 +2783,7 @@ class MoodPressController extends ChangeNotifier {
       'huishoudTaken': huishoudTaken.map((item) => item.toJson()).toList(),
       'maaltijden': maaltijden.map((item) => item.toJson()).toList(),
       'budget': {'boekingen': budgetBoekingen.map((item) => item.toJson()).toList(), 'spaardoelCent': spaardoelCent},
+      'medicatie': medicatieHerinneringen.map((item) => item.toJson()).toList(),
       'photos': photos,
     };
 
@@ -2819,6 +2947,14 @@ class MoodPressController extends ChangeNotifier {
               .toList()
           : <BoodschappenItem>[];
 
+      final rawMedication = document['medicatie'];
+      final restoredMedication = rawMedication is List
+          ? rawMedication.whereType<Map<String, dynamic>>()
+              .map(MedicatieHerinnering.fromJson)
+              .where((item) => item.naam.trim().isNotEmpty && parse24HourTime(item.tijd) != null)
+              .toList()
+          : <MedicatieHerinnering>[];
+
       final rawBudget = document['budget'];
       final budgetMap = rawBudget is Map<String, dynamic> ? rawBudget : <String, dynamic>{};
       final rawBudgetEntries = budgetMap['boekingen'];
@@ -2892,6 +3028,7 @@ class MoodPressController extends ChangeNotifier {
         ),
         _maaltijdenKey: jsonEncode(restoredMeals.map((item) => item.toJson()).toList()),
         _budgetKey: jsonEncode({'boekingen': restoredBudgetEntries.map((item) => item.toJson()).toList(), 'spaardoelCent': restoredSavingsGoal}),
+        _medicatieKey: jsonEncode(restoredMedication.map((item) => item.toJson()).toList()),
       };
       final previousStorage = <String, String?>{};
       for (final key in nextStorage.keys) {
@@ -2940,6 +3077,7 @@ class MoodPressController extends ChangeNotifier {
         ..clear()
         ..addAll(restoredHuishoudTaken);
       maaltijden..clear()..addAll(restoredMeals);
+      medicatieHerinneringen..clear()..addAll(restoredMedication);
       budgetBoekingen..clear()..addAll(restoredBudgetEntries);
       spaardoelCent = restoredSavingsGoal;
       storageNotice = null;
@@ -3595,8 +3733,8 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     _notificationSyncTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden', 'Maaltijdplanner', 'Budgetplanner'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined, Icons.restaurant_menu_outlined, Icons.account_balance_wallet_outlined];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden', 'Maaltijdplanner', 'Budgetplanner', 'Medicatie'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined, Icons.restaurant_menu_outlined, Icons.account_balance_wallet_outlined, Icons.medication_outlined];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -3655,7 +3793,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
                 ),
               ),
               const SizedBox(height: 12),
-              for (final index in const [3, 4, 5, 6, 7, 8, 9, 10])
+              for (final index in const [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),
                   child: ListTile(
@@ -3770,6 +3908,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
           HuishoudenPage(controller: widget.controller),
           MaaltijdplannerPage(controller: widget.controller),
           BudgetplannerPage(controller: widget.controller),
+          MedicatiePage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
