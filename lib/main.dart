@@ -1334,7 +1334,7 @@ class MoodPressNotificationService {
             _ => 'Het is tijd voor een geplande activiteit. Neem rustig de tijd.',
           };
           await _plugin.zonedSchedule(
-            notificationId,
+            id: notificationId,
             title: 'MoodPress',
             body: body,
             scheduledDate: tz.TZDateTime.from(reminderAt, tz.local),
