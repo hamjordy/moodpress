@@ -9055,6 +9055,8 @@ class RustplanPage extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        const RustigeAdemhalingCard(),
         const SizedBox(height: 20),
         Row(
           children: [
