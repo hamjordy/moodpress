@@ -2674,6 +2674,35 @@ void main() {
   });
 
 
+  testWidgets('medication page shows separate reminder records', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = MoodPressController(
+      initialMedicatie: const [
+        MedicatieHerinnering(
+          id: 'morning',
+          naam: 'Ochtendmedicatie',
+          tijd: '08:30',
+          weekdagen: [1, 2, 3, 4, 5],
+          instructie: 'Na het ontbijt',
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Material(child: MedicatiePage(controller: controller)),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Medicatie'), findsOneWidget);
+    expect(find.text('Ochtendmedicatie'), findsOneWidget);
+    expect(find.textContaining('08:30'), findsOneWidget);
+    expect(find.text('Na het ontbijt'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('support page shows trusted contact calling and calm reset', (tester) async {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
