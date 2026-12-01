@@ -602,7 +602,7 @@ String maakPrikkelCsv(List<PrikkelMeting> metingen) {
   final sorted = List<PrikkelMeting>.from(metingen)
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   final rows = <String>[
-    'Datum;Tijd;Niveau;Omschrijving;Notitie',
+    'Datum;Tijd;Prikkelniveau;Energie;Omschrijving;Notitie',
     ...sorted.map((meting) {
       final date = meting.createdAt;
       final datum =
@@ -613,6 +613,7 @@ String maakPrikkelCsv(List<PrikkelMeting> metingen) {
         datum,
         tijd,
         meting.level.toString(),
+        meting.energy.toString(),
         prikkelNiveaus[meting.level - 1],
         meting.note,
       ].map(veld).join(';');
@@ -1517,7 +1518,7 @@ class MoodPressController extends ChangeNotifier {
       level: level,
       createdAt: DateTime.now(),
       note: note.trim(),
-      energy: energy.clamp(1, 5),
+      energy: energy.clamp(1, 5).toInt(),
     ));
     if (prikkelMetingen.length > 200) {
       prikkelMetingen = prikkelMetingen.take(200).toList();
@@ -7080,7 +7081,7 @@ class _CalmPageState extends State<CalmPage> {
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(backgroundColor: _brandPale, child: Text('${measurement.level}', style: const TextStyle(color: _brand, fontWeight: FontWeight.w700))),
                       title: Text(prikkelNiveaus[measurement.level - 1]),
-                      subtitle: Text(measurement.note.isEmpty ? dateLabel : '$dateLabel\\n${measurement.note}'),
+                      subtitle: Text('$dateLabel · Energie ${measurement.energy}/5${measurement.note.isEmpty ? '' : '\\n${measurement.note}'}'),
                       isThreeLine: measurement.note.isNotEmpty,
                     ),
                     Wrap(
