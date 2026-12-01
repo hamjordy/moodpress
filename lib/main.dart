@@ -1270,6 +1270,55 @@ int stableMoodPressNotificationId(String key) {
   return hash == 0 ? 1 : hash;
 }
 
+class ActivityReminderScheduleEntry {
+  const ActivityReminderScheduleEntry({
+    required this.id,
+    required this.activityId,
+    required this.scheduledAt,
+    required this.minutesBefore,
+  });
+
+  final int id;
+  final String activityId;
+  final DateTime scheduledAt;
+  final int minutesBefore;
+}
+
+List<ActivityReminderScheduleEntry> buildActivityReminderSchedule({
+  required DateTime now,
+  required List<DayActivity> Function(DateTime day) activitiesFor,
+  int horizonDays = 14,
+  int maxNotifications = 450,
+}) {
+  if (horizonDays <= 0 || maxNotifications <= 0) return const [];
+  final firstDay = DateTime(now.year, now.month, now.day);
+  final entries = <ActivityReminderScheduleEntry>[];
+  for (var dayOffset = 0; dayOffset < horizonDays; dayOffset++) {
+    final day = firstDay.add(Duration(days: dayOffset));
+    for (final activity in activitiesFor(day)) {
+      if (activity.done) continue;
+      for (final minutesBefore in const [15, 5, 0]) {
+        final reminderAt = activityReminderDateTime(day, activity.time, minutesBefore);
+        if (reminderAt == null ||
+            !reminderAt.isAfter(now.add(const Duration(seconds: 20)))) {
+          continue;
+        }
+        final dateKey = _dateKey(day);
+        entries.add(ActivityReminderScheduleEntry(
+          id: stableMoodPressNotificationId(
+            dateKey + '|' + activity.id + '|' + minutesBefore.toString(),
+          ),
+          activityId: activity.id,
+          scheduledAt: reminderAt,
+          minutesBefore: minutesBefore,
+        ));
+        if (entries.length >= maxNotifications) return entries;
+      }
+    }
+  }
+  return entries;
+}
+
 class MoodPressNotificationService {
   MoodPressNotificationService._();
 
@@ -1307,53 +1356,33 @@ class MoodPressNotificationService {
     await _plugin.cancelAll();
     if (!controller.preferences.inAppRemindersEnabled) return;
 
-    final now = DateTime.now();
-    final firstDay = DateTime(now.year, now.month, now.day);
-    var scheduledCount = 0;
-    for (var dayOffset = 0; dayOffset < 14; dayOffset++) {
-      final day = firstDay.add(Duration(days: dayOffset));
-      for (final activity in controller.activitiesFor(day)) {
-        if (activity.done) continue;
-        for (final minutesBefore in const [15, 5, 0]) {
-          final reminderAt = activityReminderDateTime(
-            day,
-            activity.time,
-            minutesBefore,
-          );
-          if (reminderAt == null ||
-              !reminderAt.isAfter(now.add(const Duration(seconds: 20)))) {
-            continue;
-          }
-          final dateKey = _dateKey(day);
-          final notificationId = stableMoodPressNotificationId(
-            '$dateKey|${activity.id}|$minutesBefore',
-          );
-          final body = switch (minutesBefore) {
-            15 => 'Over 15 minuten begint een geplande activiteit.',
-            5 => 'Over 5 minuten begint een geplande activiteit.',
-            _ => 'Het is tijd voor een geplande activiteit. Neem rustig de tijd.',
-          };
-          await _plugin.zonedSchedule(
-            id: notificationId,
-            title: 'MoodPress',
-            body: body,
-            scheduledDate: tz.TZDateTime.from(reminderAt, tz.local),
-            notificationDetails: const NotificationDetails(
-              android: AndroidNotificationDetails(
-                'moodpress_activity_reminders',
-                'Activiteitenherinneringen',
-                channelDescription:
-                    'Rustige herinneringen bij je persoonlijke dagplanning.',
-                importance: Importance.defaultImportance,
-                priority: Priority.defaultPriority,
-              ),
-            ),
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          );
-          scheduledCount++;
-          if (scheduledCount >= 450) return;
-        }
-      }
+    final entries = buildActivityReminderSchedule(
+      now: DateTime.now(),
+      activitiesFor: controller.activitiesFor,
+    );
+    for (final entry in entries) {
+      final body = switch (entry.minutesBefore) {
+        15 => 'Over 15 minuten begint een geplande activiteit.',
+        5 => 'Over 5 minuten begint een geplande activiteit.',
+        _ => 'Het is tijd voor een geplande activiteit. Neem rustig de tijd.',
+      };
+      await _plugin.zonedSchedule(
+        id: entry.id,
+        title: 'MoodPress',
+        body: body,
+        scheduledDate: tz.TZDateTime.from(entry.scheduledAt, tz.local),
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'moodpress_activity_reminders',
+            'Activiteitenherinneringen',
+            channelDescription:
+                'Rustige herinneringen bij je persoonlijke dagplanning.',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
     }
   }
 }
