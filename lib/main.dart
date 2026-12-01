@@ -1098,6 +1098,7 @@ int? activityReminderMinutesBeforeAt(DayActivity activity, DateTime now) {
   final planned = DateTime(now.year, now.month, now.day, hour, minute);
   final currentMinute = DateTime(now.year, now.month, now.day, now.hour, now.minute);
   final minutesUntil = planned.difference(currentMinute).inMinutes;
+  if (minutesUntil == 15) return 15;
   if (minutesUntil == 5) return 5;
   if (minutesUntil == 0) return 0;
   return null;
@@ -2873,9 +2874,11 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
       if (minutesBefore == null) continue;
       final reminderKey = '$dateKey-${activity.id}-${minutesBefore}';
       if (!_shownReminders.add(reminderKey)) continue;
-      final message = minutesBefore == 5
-          ? 'Over 5 minuten: ${activity.title}. Je kunt je rustig voorbereiden.'
-          : 'Het is tijd voor: ${activity.title}. Als het nu niet uitkomt, mag je het overslaan.';
+      final message = switch (minutesBefore) {
+        15 => 'Over 15 minuten: ${activity.title}. Je hebt rustig de tijd om je voor te bereiden.',
+        5 => 'Over 5 minuten: ${activity.title}. Je kunt je rustig klaarmaken.',
+        _ => 'Het is tijd voor: ${activity.title}. Als het nu niet uitkomt, mag je het overslaan.',
+      };
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
