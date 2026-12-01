@@ -617,6 +617,55 @@ class RustplanActiviteit {
   );
 }
 
+class BudgetBoeking {
+  const BudgetBoeking({
+    required this.id,
+    required this.datum,
+    required this.type,
+    required this.omschrijving,
+    required this.bedragCent,
+    this.categorie = 'Overig',
+    this.notitie = '',
+  });
+
+  final String id, datum, type, omschrijving, categorie, notitie;
+  final int bedragCent;
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'datum': datum, 'type': type, 'omschrijving': omschrijving,
+    'bedragCent': bedragCent, 'categorie': categorie, 'notitie': notitie,
+  };
+
+  factory BudgetBoeking.fromJson(Map<String, dynamic> json) => BudgetBoeking(
+    id: json['id']?.toString() ?? DateTime.now().microsecondsSinceEpoch.toString(),
+    datum: json['datum']?.toString() ?? '',
+    type: json['type'] == 'inkomst' ? 'inkomst' : 'uitgave',
+    omschrijving: json['omschrijving']?.toString() ?? '',
+    bedragCent: json['bedragCent'] is num ? (json['bedragCent'] as num).round() : 0,
+    categorie: json['categorie']?.toString() ?? 'Overig',
+    notitie: json['notitie']?.toString() ?? '',
+  );
+}
+
+class BudgetOverzicht {
+  const BudgetOverzicht({required this.inkomstenCent, required this.uitgavenCent});
+  final int inkomstenCent, uitgavenCent;
+  int get saldoCent => inkomstenCent - uitgavenCent;
+}
+
+BudgetOverzicht berekenBudgetOverzicht(Iterable<BudgetBoeking> boekingen, {required String maand}) {
+  var inkomsten = 0;
+  var uitgaven = 0;
+  for (final boeking in boekingen.where((item) => item.datum.startsWith(maand))) {
+    if (boeking.type == 'inkomst') {
+      inkomsten += boeking.bedragCent;
+    } else {
+      uitgaven += boeking.bedragCent;
+    }
+  }
+  return BudgetOverzicht(inkomstenCent: inkomsten, uitgavenCent: uitgaven);
+}
+
 class MaaltijdItem {
   const MaaltijdItem({required this.id, required this.datum, required this.moment, required this.gerecht, this.notitie = ''});
   final String id, datum, moment, gerecht, notitie;
@@ -1528,6 +1577,8 @@ class MoodPressController extends ChangeNotifier {
     List<RustplanActiviteit> initialRustplanItems = const <RustplanActiviteit>[],
     List<HuishoudTaak> initialHouseholdTasks = const <HuishoudTaak>[],
     List<MaaltijdItem> initialMeals = const <MaaltijdItem>[],
+    List<BudgetBoeking> initialBudgetBoekingen = const <BudgetBoeking>[],
+    this.initialSavingsGoalCent = 0,
 
   }) {
     for (final entry in initialPlans.entries) {
@@ -1538,6 +1589,8 @@ class MoodPressController extends ChangeNotifier {
     rustplanActiviteiten.addAll(initialRustplanItems);
     huishoudTaken.addAll(initialHouseholdTasks);
     maaltijden.addAll(initialMeals);
+    budgetBoekingen.addAll(initialBudgetBoekingen);
+    spaardoelCent = initialSavingsGoalCent;
   }
 
   static const _dayPlansKey = 'moodpress.dayplans.v1';
@@ -1554,6 +1607,7 @@ class MoodPressController extends ChangeNotifier {
   static const _boodschappenKey = 'moodpress.boodschappen.v1';
   static const _huishoudTakenKey = 'moodpress.huishoudtaken.v1';
   static const _maaltijdenKey = 'moodpress.maaltijden.v1';
+  static const _budgetKey = 'moodpress.budget.v1';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   final Map<String, List<DayActivity>> _plansByDate = {};
@@ -1569,6 +1623,9 @@ class MoodPressController extends ChangeNotifier {
   List<BoodschappenItem> boodschappen = [];
   final List<HuishoudTaak> huishoudTaken = <HuishoudTaak>[];
   final List<MaaltijdItem> maaltijden = <MaaltijdItem>[];
+  final List<BudgetBoeking> budgetBoekingen = <BudgetBoeking>[];
+  int spaardoelCent = 0;
+  final int initialSavingsGoalCent;
   Map<String, String> support = {
     'help': 'Ik wil even rust en één ding tegelijk doen.',
     'place': 'Een rustige plek waar ik mij prettig voel.',
@@ -1810,6 +1867,28 @@ class MoodPressController extends ChangeNotifier {
       storageNotice ??= 'Het begeleidersrooster kon niet worden gelezen.';
     }
 
+    try {
+      final savedBudget = await _storage.read(key: _budgetKey);
+      if (savedBudget != null) {
+        final values = jsonDecode(savedBudget) as Map<String, dynamic>;
+        final rawEntries = values['boekingen'];
+        budgetBoekingen
+          ..clear()
+          ..addAll(rawEntries is List
+              ? rawEntries.whereType<Map<String, dynamic>>()
+                  .map(BudgetBoeking.fromJson)
+                  .where((item) => item.datum.isNotEmpty && item.omschrijving.trim().isNotEmpty && item.bedragCent > 0)
+              : <BudgetBoeking>[]);
+        spaardoelCent = values['spaardoelCent'] is num
+            ? (values['spaardoelCent'] as num).round().clamp(0, 1000000000)
+            : 0;
+      }
+    } catch (_) {
+      budgetBoekingen.clear();
+      spaardoelCent = 0;
+      storageNotice ??= 'Je budgetplanner kon niet worden gelezen.';
+    }
+
     ready = true;
     notifyListeners();
   }
@@ -2012,6 +2091,60 @@ class MoodPressController extends ChangeNotifier {
   Future<void> clearAfgevinkteBoodschappen() async {
     boodschappen.removeWhere((item) => item.afgevinkt);
     await saveBoodschappen();
+  }
+
+  Future<void> saveBudget() async {
+    try {
+      await _storage.write(
+        key: _budgetKey,
+        value: jsonEncode({
+          'boekingen': budgetBoekingen.map((item) => item.toJson()).toList(),
+          'spaardoelCent': spaardoelCent,
+        }),
+      );
+    } catch (_) {
+      storageNotice = 'Je budget kon niet veilig worden opgeslagen.';
+    }
+    notifyListeners();
+  }
+
+  Future<void> saveBudgetBoeking({
+    String? id,
+    required String datum,
+    required String type,
+    required String omschrijving,
+    required int bedragCent,
+    required String categorie,
+    String notitie = '',
+  }) async {
+    final clean = omschrijving.trim();
+    if (clean.isEmpty || bedragCent <= 0 || !{'inkomst', 'uitgave'}.contains(type)) return;
+    final index = id == null ? -1 : budgetBoekingen.indexWhere((item) => item.id == id);
+    final item = BudgetBoeking(
+      id: id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      datum: datum,
+      type: type,
+      omschrijving: clean,
+      bedragCent: bedragCent,
+      categorie: categorie,
+      notitie: notitie.trim(),
+    );
+    if (index >= 0) {
+      budgetBoekingen[index] = item;
+    } else {
+      budgetBoekingen.add(item);
+    }
+    await saveBudget();
+  }
+
+  Future<void> deleteBudgetBoeking(String id) async {
+    budgetBoekingen.removeWhere((item) => item.id == id);
+    await saveBudget();
+  }
+
+  Future<void> setSpaardoelCent(int value) async {
+    spaardoelCent = value.clamp(0, 1000000000);
+    await saveBudget();
   }
 
   Future<void> saveMaaltijden() async {
@@ -2488,6 +2621,7 @@ class MoodPressController extends ChangeNotifier {
       'boodschappen': boodschappen.map((item) => item.toJson()).toList(),
       'huishoudTaken': huishoudTaken.map((item) => item.toJson()).toList(),
       'maaltijden': maaltijden.map((item) => item.toJson()).toList(),
+      'budget': {'boekingen': budgetBoekingen.map((item) => item.toJson()).toList(), 'spaardoelCent': spaardoelCent},
       'photos': photos,
     };
 
@@ -2651,6 +2785,19 @@ class MoodPressController extends ChangeNotifier {
               .toList()
           : <BoodschappenItem>[];
 
+      final rawBudget = document['budget'];
+      final budgetMap = rawBudget is Map<String, dynamic> ? rawBudget : <String, dynamic>{};
+      final rawBudgetEntries = budgetMap['boekingen'];
+      final restoredBudgetEntries = rawBudgetEntries is List
+          ? rawBudgetEntries.whereType<Map<String, dynamic>>()
+              .map(BudgetBoeking.fromJson)
+              .where((item) => item.datum.isNotEmpty && item.omschrijving.trim().isNotEmpty && item.bedragCent > 0)
+              .toList()
+          : <BudgetBoeking>[];
+      final restoredSavingsGoal = budgetMap['spaardoelCent'] is num
+          ? (budgetMap['spaardoelCent'] as num).round().clamp(0, 1000000000)
+          : 0;
+
       final rawMeals = document['maaltijden'];
       final restoredMeals = rawMeals is List ? rawMeals.whereType<Map<String, dynamic>>().map(MaaltijdItem.fromJson).where((item) => item.datum.isNotEmpty && item.gerecht.trim().isNotEmpty).toList() : <MaaltijdItem>[];
 
@@ -2709,6 +2856,7 @@ class MoodPressController extends ChangeNotifier {
           restoredHuishoudTaken.map((item) => item.toJson()).toList(),
         ),
         _maaltijdenKey: jsonEncode(restoredMeals.map((item) => item.toJson()).toList()),
+        _budgetKey: jsonEncode({'boekingen': restoredBudgetEntries.map((item) => item.toJson()).toList(), 'spaardoelCent': restoredSavingsGoal}),
       };
       final previousStorage = <String, String?>{};
       for (final key in nextStorage.keys) {
@@ -2757,6 +2905,8 @@ class MoodPressController extends ChangeNotifier {
         ..clear()
         ..addAll(restoredHuishoudTaken);
       maaltijden..clear()..addAll(restoredMeals);
+      budgetBoekingen..clear()..addAll(restoredBudgetEntries);
+      spaardoelCent = restoredSavingsGoal;
       storageNotice = null;
       notifyListeners();
     } catch (_) {
@@ -3410,8 +3560,8 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     _notificationSyncTimer?.cancel();
     super.dispose();
   }
-  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden', 'Maaltijdplanner'];
-  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined, Icons.restaurant_menu_outlined];
+  static const labels = ['Vandaag', 'Planning', 'Prikkelmeter', 'Mijn steun', 'Instellingen', 'Dagboek', 'Rustplan', 'Begeleiding', 'Signaleringsplan', 'Boodschappen', 'Huishouden', 'Maaltijdplanner', 'Budgetplanner'];
+  static const icons = [Icons.wb_sunny_outlined, Icons.calendar_month_outlined, Icons.monitor_heart_outlined, Icons.favorite_border, Icons.tune_rounded, Icons.menu_book_outlined, Icons.self_improvement_outlined, Icons.people_alt_outlined, Icons.traffic_rounded, Icons.shopping_basket_outlined, Icons.cleaning_services_outlined, Icons.restaurant_menu_outlined, Icons.account_balance_wallet_outlined];
 
   Future<void> _showMoreNavigation() async {
     final destination = await showModalBottomSheet<int>(
@@ -3584,6 +3734,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
           BoodschappenPage(controller: widget.controller),
           HuishoudenPage(controller: widget.controller),
           MaaltijdplannerPage(controller: widget.controller),
+          BudgetplannerPage(controller: widget.controller),
         ];
         return Scaffold(
           body: Row(children: [
@@ -10769,5 +10920,187 @@ class _MaaltijdplannerPageState extends State<MaaltijdplannerPage> {
         ],
       ));
     },
+  );
+}
+
+
+class BudgetplannerPage extends StatefulWidget {
+  const BudgetplannerPage({super.key, required this.controller});
+  final MoodPressController controller;
+
+  @override
+  State<BudgetplannerPage> createState() => _BudgetplannerPageState();
+}
+
+class _BudgetplannerPageState extends State<BudgetplannerPage> {
+  DateTime selectedMonth = DateUtils.dateOnly(DateTime(DateTime.now().year, DateTime.now().month, 1));
+
+  String get _monthKey => '${selectedMonth.year.toString().padLeft(4, '0')}-${selectedMonth.month.toString().padLeft(2, '0')}';
+  String _dateKey(DateTime date) => '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  String _money(int cents) => '€ ${(cents / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+
+  Future<void> _edit([BudgetBoeking? existing]) async {
+    final description = TextEditingController(text: existing?.omschrijving ?? '');
+    final amount = TextEditingController(
+      text: existing == null ? '' : (existing.bedragCent / 100).toStringAsFixed(2).replaceAll('.', ','),
+    );
+    final note = TextEditingController(text: existing?.notitie ?? '');
+    var type = existing?.type ?? 'uitgave';
+    var category = existing?.categorie ?? 'Overig';
+    var date = existing == null ? DateTime.now() : DateTime.tryParse(existing.datum) ?? DateTime.now();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, updateDialog) => AlertDialog(
+        title: Text(existing == null ? 'Boeking toevoegen' : 'Boeking aanpassen'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(
+            value: type,
+            decoration: const InputDecoration(labelText: 'Soort'),
+            items: const [
+              DropdownMenuItem(value: 'uitgave', child: Text('Uitgave')),
+              DropdownMenuItem(value: 'inkomst', child: Text('Inkomst')),
+            ],
+            onChanged: (value) => updateDialog(() => type = value ?? 'uitgave'),
+          ),
+          TextField(controller: description, decoration: const InputDecoration(labelText: 'Omschrijving')),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Bedrag in euro')),
+          DropdownButtonFormField<String>(
+            value: category,
+            decoration: const InputDecoration(labelText: 'Categorie'),
+            items: const ['Wonen', 'Boodschappen', 'Vervoer', 'Gezondheid', 'Vrije tijd', 'Inkomen', 'Overig']
+                .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => updateDialog(() => category = value ?? 'Overig'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Datum'),
+            subtitle: Text(_dateKey(date)),
+            trailing: IconButton(icon: const Icon(Icons.calendar_today_outlined), onPressed: () async {
+              final chosen = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime(2100));
+              if (chosen != null) updateDialog(() => date = chosen);
+            }),
+          ),
+          TextField(controller: note, decoration: const InputDecoration(labelText: 'Notitie (optioneel)')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuleren')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Opslaan')),
+        ],
+      )),
+    );
+    if (saved == true) {
+      final parsed = double.tryParse(amount.text.trim().replaceAll(',', '.'));
+      if (description.text.trim().isEmpty || parsed == null || !parsed.isFinite || parsed <= 0 || parsed > 10000000) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vul een omschrijving en een geldig bedrag in.')));
+      } else {
+        await widget.controller.saveBudgetBoeking(
+          id: existing?.id,
+          datum: _dateKey(date),
+          type: type,
+          omschrijving: description.text,
+          bedragCent: (parsed * 100).round(),
+          categorie: category,
+          notitie: note.text,
+        );
+      }
+    }
+    description.dispose(); amount.dispose(); note.dispose();
+  }
+
+  Future<void> _editSavingsGoal() async {
+    final amount = TextEditingController(
+      text: widget.controller.spaardoelCent == 0 ? '' : (widget.controller.spaardoelCent / 100).toStringAsFixed(2).replaceAll('.', ','),
+    );
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Spaardoel instellen'),
+      content: TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Doelbedrag in euro')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuleren')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Opslaan')),
+      ],
+    ));
+    if (saved == true) {
+      final parsed = double.tryParse(amount.text.trim().replaceAll(',', '.'));
+      if (parsed == null || !parsed.isFinite || parsed < 0 || parsed > 10000000) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vul een geldig spaardoel in.')));
+      } else {
+        await widget.controller.setSpaardoelCent((parsed * 100).round());
+      }
+    }
+    amount.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.controller,
+    builder: (context, _) {
+      final overview = berekenBudgetOverzicht(widget.controller.budgetBoekingen, maand: _monthKey);
+      final entries = widget.controller.budgetBoekingen.where((item) => item.datum.startsWith(_monthKey)).toList()
+        ..sort((a, b) => b.datum.compareTo(a.datum));
+      final savings = overview.saldoCent > 0 ? overview.saldoCent : 0;
+      final goal = widget.controller.spaardoelCent;
+      final progress = goal <= 0 ? 0.0 : (savings / goal).clamp(0.0, 1.0).toDouble();
+      return PageFrame(
+        title: 'Budgetplanner',
+        subtitle: 'Houd inkomsten, uitgaven en je spaardoel rustig bij.',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Card(child: ListTile(
+            title: Text('${selectedMonth.month.toString().padLeft(2, '0')}-${selectedMonth.year}'),
+            subtitle: const Text('Overzicht per maand'),
+            trailing: Wrap(children: [
+              IconButton(tooltip: 'Vorige maand', onPressed: () => setState(() => selectedMonth = DateTime(selectedMonth.year, selectedMonth.month - 1)), icon: const Icon(Icons.chevron_left)),
+              IconButton(tooltip: 'Volgende maand', onPressed: () => setState(() => selectedMonth = DateTime(selectedMonth.year, selectedMonth.month + 1)), icon: const Icon(Icons.chevron_right)),
+            ]),
+          )),
+          Row(children: [
+            Expanded(child: _budgetSummaryCard('Inkomsten', overview.inkomstenCent, Icons.south_west_rounded)),
+            const SizedBox(width: 10),
+            Expanded(child: _budgetSummaryCard('Uitgaven', overview.uitgavenCent, Icons.north_east_rounded)),
+          ]),
+          Card(child: ListTile(
+            title: const Text('Verschil deze maand'),
+            subtitle: Text(_money(overview.saldoCent), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: overview.saldoCent < 0 ? Colors.red.shade700 : _brand)),
+          )),
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [const Expanded(child: Text('Mijn spaardoel', style: TextStyle(fontWeight: FontWeight.w700))), TextButton(onPressed: _editSavingsGoal, child: const Text('Instellen'))]),
+            if (goal <= 0) const Text('Stel een doelbedrag in om je voortgang te zien.')
+            else ...[
+              Text('${_money(savings)} van ${_money(goal)}'),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: progress, minHeight: 9),
+              const SizedBox(height: 4),
+              Text('${(progress * 100).round()}% van je spaardoel'),
+            ],
+          ]))),
+          FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Boeking toevoegen')),
+          const SizedBox(height: 8),
+          if (entries.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Nog geen boekingen voor deze maand. Voeg een inkomst of uitgave toe.')))
+          else for (final entry in entries) Card(child: ListTile(
+            leading: Icon(entry.type == 'inkomst' ? Icons.south_west_rounded : Icons.north_east_rounded, color: entry.type == 'inkomst' ? _brand : _muted),
+            title: Text(entry.omschrijving),
+            subtitle: Text('${entry.datum} • ${entry.categorie}${entry.notitie.isEmpty ? '' : ' • ${entry.notitie}'}'),
+            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('${entry.type == 'inkomst' ? '+' : '−'}${_money(entry.bedragCent)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(tooltip: 'Aanpassen', visualDensity: VisualDensity.compact, onPressed: () => _edit(entry), icon: const Icon(Icons.edit_outlined, size: 18)),
+                IconButton(tooltip: 'Verwijderen', visualDensity: VisualDensity.compact, onPressed: () => widget.controller.deleteBudgetBoeking(entry.id), icon: const Icon(Icons.delete_outline, size: 18)),
+              ]),
+            ]),
+          )),
+          const Padding(padding: EdgeInsets.only(top: 8), child: Text('Je budget wordt alleen op dit apparaat bewaard en opgenomen in je versleutelde back-up. Dit is een overzicht, geen bankkoppeling.', style: TextStyle(color: _muted, fontSize: 12))),
+        ]),
+      );
+    },
+  );
+
+  Widget _budgetSummaryCard(String label, int amount, IconData icon) => Expanded(
+    child: Card(child: Padding(padding: const EdgeInsets.all(13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: _brand),
+      const SizedBox(height: 7),
+      Text(label, style: const TextStyle(color: _muted)),
+      const SizedBox(height: 3),
+      Text(_money(amount), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+    ]))),
   );
 }
