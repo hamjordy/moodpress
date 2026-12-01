@@ -8869,9 +8869,11 @@ class _BoodschappenPageState extends State<BoodschappenPage> {
             child: const Text('Annuleren'),
           ),
           FilledButton(
-            onPressed: naam.text.trim().isEmpty
-                ? null
-                : () => Navigator.pop(dialogContext, true),
+            onPressed: () {
+              if (naam.text.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
             child: const Text('Toevoegen'),
           ),
         ],
@@ -8933,10 +8935,27 @@ class _BoodschappenPageState extends State<BoodschappenPage> {
             ),
             const SizedBox(height: 18),
             if (items.isEmpty)
-              const EmptyStateCard(
-                icon: Icons.shopping_basket_outlined,
-                title: 'Je lijst is nog leeg',
-                description: 'Voeg een artikel toe wanneer je iets nodig hebt.',
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _line),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.shopping_basket_outlined, color: _brand, size: 32),
+                    SizedBox(height: 10),
+                    Text('Je lijst is nog leeg', style: TextStyle(
+                      color: _ink, fontWeight: FontWeight.w800, fontSize: 16,
+                    )),
+                    SizedBox(height: 4),
+                    Text('Voeg een artikel toe wanneer je iets nodig hebt.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: _muted)),
+                  ],
+                ),
               )
             else ...[
               Text('Nog nodig', style: Theme.of(context).textTheme.titleMedium),
