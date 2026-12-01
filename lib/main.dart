@@ -1326,7 +1326,7 @@ class MoodPressNotificationService {
           }
           final dateKey = _dateKey(day);
           final notificationId = stableMoodPressNotificationId(
-            '$dateKey|\${activity.id}|$minutesBefore',
+            '$dateKey|${activity.id}|$minutesBefore',
           );
           final body = switch (minutesBefore) {
             15 => 'Over 15 minuten begint een geplande activiteit.',
@@ -2986,7 +2986,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
       final day = start.add(Duration(days: offset));
       for (final activity in controller.activitiesFor(day)) {
         parts.add(
-          '\${_dateKey(day)}|\${activity.id}|\${activity.time}|\${activity.done}|\${activity.title}',
+          '${_dateKey(day)}|${activity.id}|${activity.time}|${activity.done}|${activity.title}',
         );
       }
     }
