@@ -437,6 +437,32 @@ void main() {
     expect(find.text('Ontspanning'), findsOneWidget);
   });
 
+  testWidgets('guided breathing timer starts, changes phase and can pause', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(child: RustigeAdemhalingCard()),
+      ),
+    ));
+
+    expect(find.text('Start oefening'), findsOneWidget);
+    await tester.tap(find.text('Start oefening'));
+    await tester.pump();
+    expect(find.text('Adem rustig in'), findsOneWidget);
+    expect(find.text('Pauzeer'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('Adem rustig uit'), findsOneWidget);
+
+    await tester.tap(find.text('Pauzeer'));
+    await tester.pump();
+    expect(find.text('Oefening gepauzeerd'), findsOneWidget);
+    expect(find.text('Verdergaan'), findsOneWidget);
+
+    await tester.tap(find.text('Stoppen'));
+    await tester.pump();
+    expect(find.text('Start oefening'), findsOneWidget);
+  });
+
   testWidgets('branded splash screen is shown while local data loads', (tester) async {
     final controller = MoodPressController()
       ..preferences = const MoodPressPreferences(hasSeenWelcome: true);
