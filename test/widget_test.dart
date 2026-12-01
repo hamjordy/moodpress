@@ -2346,4 +2346,44 @@ void main() {
     );
   });
 
+  test('weekly activity report counts completed activities over seven days', () {
+    final today = DateTime(2026, 12, 1);
+    final plans = <DateTime, List<DayActivity>>{
+      DateTime(2026, 11, 25): [
+        DayActivity(id: 'a', title: 'Ontbijt', time: '08:00', done: true),
+        DayActivity(id: 'b', title: 'Wandelen', time: '10:00'),
+      ],
+      DateTime(2026, 11, 28): [
+        DayActivity(id: 'c', title: 'Boodschappen', time: '12:00', done: true),
+      ],
+      DateTime(2026, 12, 1): [
+        DayActivity(id: 'd', title: 'Rustmoment', time: '15:00', done: true),
+        DayActivity(id: 'e', title: 'Dagboek', time: '20:00'),
+      ],
+      DateTime(2026, 11, 24): [
+        DayActivity(id: 'outside', title: 'Buiten week', time: '09:00', done: true),
+      ],
+    };
+
+    final report = maakWeekActiviteitenRapport(plans, vandaag: today);
+
+    expect(report.daysWithActivities, 3);
+    expect(report.totalActivities, 5);
+    expect(report.completedActivities, 3);
+    expect(report.completionRate, 0.6);
+  });
+
+  test('weekly activity report safely handles an empty week', () {
+    final report = maakWeekActiviteitenRapport(
+      const {},
+      vandaag: DateTime(2026, 12, 1),
+    );
+
+    expect(report.daysWithActivities, 0);
+    expect(report.totalActivities, 0);
+    expect(report.completedActivities, 0);
+    expect(report.completionRate, 0);
+  });
+
+
 }
