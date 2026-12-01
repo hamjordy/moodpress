@@ -383,6 +383,26 @@ String _dateKey(DateTime date) =>
     date.month.toString().padLeft(2, '0') + '-' +
     date.day.toString().padLeft(2, '0');
 
+bool _activityTimesOverlap(DayActivity first, DayActivity second) {
+  final firstStart = parse24HourTime(first.time);
+  final secondStart = parse24HourTime(second.time);
+  if (firstStart == null || secondStart == null) {
+    return first.time.trim() == second.time.trim();
+  }
+  final aStart = firstStart.hour * 60 + firstStart.minute;
+  final bStart = secondStart.hour * 60 + secondStart.minute;
+  final firstEnd = parse24HourTime(first.endTime);
+  final secondEnd = parse24HourTime(second.endTime);
+
+  // When an end time is not supplied, only an identical start time is known
+  // to be a duplicate; do not invent a duration for the activity.
+  if (firstEnd == null || secondEnd == null) return aStart == bStart;
+  final aEnd = firstEnd.hour * 60 + firstEnd.minute;
+  final bEnd = secondEnd.hour * 60 + secondEnd.minute;
+  if (aEnd <= aStart || bEnd <= bStart) return aStart == bStart;
+  return aStart < bEnd && bStart < aEnd;
+}
+
 List<String> activityOccurrenceDateKeys(DateTime startDate, DayActivity activity) {
   final start = DateTime(startDate.year, startDate.month, startDate.day);
   final dates = <String>{_dateKey(start), ...activity.extraDates};
@@ -1651,7 +1671,7 @@ class MoodPressController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveActivity(
+  Future<bool> saveActivity(
     DayActivity activity, {
     DateTime? plannedDate,
   }) async {
@@ -1659,6 +1679,21 @@ class MoodPressController extends ChangeNotifier {
     final start = DateTime(date.year, date.month, date.day);
     final sortedDates = activityOccurrenceDateKeys(start, activity);
     final isNewSeries = activity.repeat != 'none' || activity.extraDates.isNotEmpty;
+
+    // Validate every occurrence before changing any saved plan.
+    for (final dateKey in sortedDates) {
+      final occurrenceId = dateKey == _dateKey(start)
+          ? activity.id
+          : '${activity.id}-$dateKey';
+      final candidates = _plansByDate[dateKey] ?? const <DayActivity>[];
+      for (final existing in candidates) {
+        final sameSeries = existing.id == activity.id ||
+            existing.id.startsWith('${activity.id}-') ||
+            activity.id.startsWith('${existing.id}-');
+        if (existing.id == occurrenceId || sameSeries) continue;
+        if (_activityTimesOverlap(activity, existing)) return false;
+      }
+    }
     if (isNewSeries) {
       for (final dateKey in sortedDates) {
         final occurrence = activity.copyWith(
@@ -1681,6 +1716,7 @@ class MoodPressController extends ChangeNotifier {
     }
     await _saveDayPlans();
     notifyListeners();
+    return true;
   }
 
   Future<void> reorderActivities(int oldIndex, int newIndex) async {
@@ -5608,7 +5644,14 @@ Future<void> editActivity(BuildContext context, MoodPressController controller, 
     ),
   );
   if (result != null) {
-    await controller.saveActivity(result, plannedDate: plannedDate);
+    final saved = await controller.saveActivity(result, plannedDate: plannedDate);
+    if (!saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Je hebt al een afspraak staan. Kies een ander tijdstip.'),
+        ),
+      );
+    }
   }
 }
 
