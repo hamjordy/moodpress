@@ -753,11 +753,13 @@ class PrikkelWeekTrendPunt {
   const PrikkelWeekTrendPunt({
     required this.weekStart,
     required this.averageLevel,
+    required this.averageEnergy,
     required this.count,
   });
 
   final DateTime weekStart;
   final double? averageLevel;
+  final double? averageEnergy;
   final int count;
 }
 
@@ -785,9 +787,13 @@ List<PrikkelWeekTrendPunt> maakPrikkelWeekTrend(
     final average = count == 0
         ? null
         : weekMetingen.fold<int>(0, (sum, item) => sum + item.level) / count;
+    final averageEnergy = count == 0
+        ? null
+        : weekMetingen.fold<int>(0, (sum, item) => sum + item.energy) / count;
     return PrikkelWeekTrendPunt(
       weekStart: weekStart,
       averageLevel: average,
+      averageEnergy: averageEnergy,
       count: count,
     );
   });
@@ -7300,6 +7306,11 @@ class _CalmPageState extends State<CalmPage> {
               'Gemiddelde per week · laatste 8 weken',
               style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
             ),
+            const SizedBox(height: 4),
+            const Text(
+              'Paars = prikkelniveau · roze = energie',
+              style: TextStyle(color: _muted, fontSize: 11),
+            ),
             const SizedBox(height: 8),
             ...maakPrikkelWeekTrend(widget.controller.prikkelMetingen)
                 .map((week) {
@@ -7326,13 +7337,28 @@ class _CalmPageState extends State<CalmPage> {
                           child: Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
                         ),
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(5),
-                            child: LinearProgressIndicator(
-                              value: (week.averageLevel ?? 0) / 5,
-                              minHeight: 9,
-                              backgroundColor: _paper,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(5),
+                                child: LinearProgressIndicator(
+                                  value: (week.averageLevel ?? 0) / 5,
+                                  minHeight: 8,
+                                  backgroundColor: _paper,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(5),
+                                child: LinearProgressIndicator(
+                                  value: (week.averageEnergy ?? 0) / 5,
+                                  minHeight: 6,
+                                  backgroundColor: _paper,
+                                  valueColor: const AlwaysStoppedAnimation<Color>(_brandPink),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -7341,8 +7367,7 @@ class _CalmPageState extends State<CalmPage> {
                           child: Text(
                             week.averageLevel == null
                                 ? 'Geen data'
-                                : week.averageLevel!.toStringAsFixed(1) +
-                                    ' / 5 · ' + week.count.toString(),
+                                : 'P ${week.averageLevel!.toStringAsFixed(1)} · E ${(week.averageEnergy ?? 0).toStringAsFixed(1)}',
                             textAlign: TextAlign.end,
                             style: const TextStyle(color: _muted, fontSize: 10),
                           ),
