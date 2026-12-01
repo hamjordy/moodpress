@@ -560,18 +560,21 @@ class PrikkelMeting {
     required this.level,
     required this.createdAt,
     this.note = '',
+    this.energy = 3,
   });
 
   final String id;
   final int level;
   final DateTime createdAt;
   final String note;
+  final int energy;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'level': level,
     'createdAt': createdAt.toIso8601String(),
     'note': note,
+    'energy': energy,
   };
 
   factory PrikkelMeting.fromJson(Map<String, dynamic> json) {
@@ -582,6 +585,7 @@ class PrikkelMeting {
       level: level is int ? level.clamp(1, 5) : 1,
       createdAt: date ?? DateTime.now(),
       note: json['note'] is String ? json['note'] as String : '',
+      energy: json['energy'] is int ? (json['energy'] as int).clamp(1, 5) : 3,
     );
   }
 }
@@ -1506,13 +1510,14 @@ class MoodPressController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> savePrikkelMeting(int level, String note) async {
+  Future<void> savePrikkelMeting(int level, String note, {int energy = 3}) async {
     if (level < 1 || level > 5) return;
     prikkelMetingen.insert(0, PrikkelMeting(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       level: level,
       createdAt: DateTime.now(),
       note: note.trim(),
+      energy: energy.clamp(1, 5),
     ));
     if (prikkelMetingen.length > 200) {
       prikkelMetingen = prikkelMetingen.take(200).toList();
@@ -1534,6 +1539,7 @@ class MoodPressController extends ChangeNotifier {
       level: level,
       createdAt: current.createdAt,
       note: note.trim(),
+      energy: current.energy,
     );
     await _savePrikkelMetingen();
     return true;
@@ -6489,6 +6495,7 @@ class _CalmPageState extends State<CalmPage> {
   int _prikkelFilterNiveau = 0;
   int _prikkelFilterPeriode = 0;
   int? selectedLevel;
+  int selectedEnergy = 3;
   final noteController = TextEditingController();
   static const steps = [
     CalmStep(title: 'Voel de grond', description: 'Zet je voeten neer. Voel waar je voeten de grond raken.', icon: Icons.place_outlined),
@@ -6505,10 +6512,11 @@ class _CalmPageState extends State<CalmPage> {
   Future<void> _saveMeasurement() async {
     final level = selectedLevel;
     if (level == null) return;
-    await widget.controller.savePrikkelMeting(level, noteController.text);
+    await widget.controller.savePrikkelMeting(level, noteController.text, energy: selectedEnergy);
     if (!mounted) return;
     setState(() {
       selectedLevel = null;
+      selectedEnergy = 3;
       noteController.clear();
     });
     ScaffoldMessenger.of(context).showSnackBar(
@@ -7409,6 +7417,17 @@ class _CalmPageState extends State<CalmPage> {
                 ),
               );
             }),
+            const SizedBox(height: 8),
+            Text('Mijn energie: $selectedEnergy / 5', style: const TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+            const Text('Hoeveel energie heb je op dit moment?', style: TextStyle(color: _muted, fontSize: 12)),
+            Slider(
+              value: selectedEnergy.toDouble(),
+              min: 1,
+              max: 5,
+              divisions: 4,
+              label: '$selectedEnergy / 5',
+              onChanged: (value) => setState(() => selectedEnergy = value.round()),
+            ),
             TextField(
               controller: noteController,
               maxLines: 2,
@@ -8550,7 +8569,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Je stemming-check-in is tijdelijk en wordt niet bewaard. Activiteitfoto’s blijven lokaal en kunnen in je versleutelde back-up terechtkomen.',
+                  'Je prikkelmetingen bevatten ook je energieniveau. Deze gegevens blijven lokaal op dit apparaat. Activiteitfoto’s blijven lokaal en kunnen in je versleutelde back-up terechtkomen.',
                   style: TextStyle(color: _muted, height: 1.45),
                 ),
                 const SizedBox(height: 8),
