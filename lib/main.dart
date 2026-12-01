@@ -8862,6 +8862,122 @@ class _SignaalplanPageState extends State<SignaalplanPage> {
   );
 }
 
+class RustigeAdemhalingCard extends StatelessWidget {
+  const RustigeAdemhalingCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFFF2ECFF), Color(0xFFFFF0F5)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.air_rounded, color: _brand, size: 25),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Rustig ademen',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text('2 min', style: TextStyle(color: _muted, fontSize: 12)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Een korte oefening zonder je adem vast te houden. Doe rustig mee en forceer niets.',
+                style: TextStyle(color: _muted, height: 1.45),
+              ),
+              const SizedBox(height: 14),
+              const _BreathingStep(
+                number: '1',
+                title: 'Adem rustig in',
+                detail: 'Tel in gedachten tot 4 terwijl je comfortabel inademt.',
+              ),
+              const SizedBox(height: 9),
+              const _BreathingStep(
+                number: '2',
+                title: 'Adem rustig uit',
+                detail: 'Tel in gedachten tot 6 terwijl je ontspannen uitademt.',
+              ),
+              const SizedBox(height: 9),
+              const _BreathingStep(
+                number: '3',
+                title: 'Herhaal op jouw tempo',
+                detail: 'Herhaal dit ongeveer 2 minuten. Stop als het niet prettig voelt en adem normaal verder.',
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _BreathingStep extends StatelessWidget {
+  const _BreathingStep({
+    required this.number,
+    required this.title,
+    required this.detail,
+  });
+
+  final String number;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: Colors.white,
+            child: Text(
+              number,
+              style: const TextStyle(
+                color: _brand,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: const TextStyle(color: _muted, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+}
+
 class RustplanPage extends StatelessWidget {
   const RustplanPage({super.key, required this.controller});
   final MoodPressController controller;
