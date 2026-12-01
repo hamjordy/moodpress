@@ -997,6 +997,31 @@ void main() {
     expect(restored.inAppRemindersEnabled, isFalse);
   });
 
+  test('daily step summary counts only configured steps and saved completion', () {
+    final activities = [
+      DayActivity(
+        id: 'morning',
+        title: 'Ochtendroutine',
+        time: '08:00',
+        steps: ['Opstaan', 'Douchen', 'Ontbijten'],
+        stepDone: [true, false, true],
+      ),
+      DayActivity(
+        id: 'travel',
+        title: 'Naar werk',
+        time: '09:00',
+        steps: ['Jas aantrekken', 'Tas pakken'],
+        stepDone: [false, false],
+      ),
+      DayActivity(id: 'empty', title: 'Vrije tijd', time: '12:00'),
+    ];
+
+    expect(totalDaySteps(activities), 5);
+    expect(completedDaySteps(activities), 2);
+    expect(completedDaySteps([]), 0);
+    expect(totalDaySteps([]), 0);
+  });
+
   test('activity reminder supports a five-minute preparation warning and exact-time alert', () {
     final activity = DayActivity(
       id: 'prepare-1',
