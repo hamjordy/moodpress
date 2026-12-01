@@ -1109,6 +1109,37 @@ void main() {
     expect(activityReminderDateTime(day, 'ongeldig', 5), isNull);
   });
 
+  test('medication activities are marked for dedicated reminder notifications', () {
+    final schedule = buildActivityReminderSchedule(
+      now: DateTime(2026, 12, 3, 8, 0),
+      activitiesFor: (day) => day.day == 3
+          ? [
+              DayActivity(
+                id: 'medicine',
+                title: 'Medicatie innemen',
+                time: '09:00',
+                symbol: '💊',
+              ),
+              DayActivity(
+                id: 'breakfast',
+                title: 'Ontbijten',
+                time: '09:30',
+              ),
+            ]
+          : const <DayActivity>[],
+      horizonDays: 1,
+    );
+
+    expect(schedule.where((entry) => entry.activityId == 'medicine'),
+        everyElement(isA<ActivityReminderScheduleEntry>().having(
+          (entry) => entry.isMedication, 'isMedication', isTrue,
+        )));
+    expect(schedule.where((entry) => entry.activityId == 'breakfast'),
+        everyElement(isA<ActivityReminderScheduleEntry>().having(
+          (entry) => entry.isMedication, 'isMedication', isFalse,
+        )));
+  });
+
   test('notification identifiers are stable and differ by reminder occurrence', () {
     final first = stableMoodPressNotificationId('2026-12-03|activity-1|15');
     expect(first, stableMoodPressNotificationId('2026-12-03|activity-1|15'));
