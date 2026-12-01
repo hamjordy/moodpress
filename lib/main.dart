@@ -9002,7 +9002,6 @@ class _RustigeAdemhalingCardState extends State<RustigeAdemhalingCard> {
                       color: _brand,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
-                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -9047,6 +9046,18 @@ class _RustigeAdemhalingCardState extends State<RustigeAdemhalingCard> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 14),
+            const _BreathingStep(
+              number: '1',
+              title: 'Adem rustig in',
+              detail: 'Tel comfortabel tot 4.',
+            ),
+            const SizedBox(height: 8),
+            const _BreathingStep(
+              number: '2',
+              title: 'Adem rustig uit',
+              detail: 'Tel ontspannen tot 6. Houd je adem niet vast.',
             ),
             const SizedBox(height: 12),
             const Text(
