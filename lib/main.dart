@@ -11344,10 +11344,18 @@ class _MedicatiePageState extends State<MedicatiePage> {
             ),
             const SizedBox(height: 12),
             if (items.isEmpty)
-              const EmptyStateCard(
-                icon: Icons.medication_outlined,
-                title: 'Nog geen medicatieherinneringen',
-                description: 'Voeg een herinnering toe met tijd en dagen waarop je die wilt ontvangen.',
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(children: [
+                    Icon(Icons.medication_outlined, size: 34, color: _muted),
+                    const SizedBox(height: 8),
+                    const Text('Nog geen medicatieherinneringen', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Voeg een herinnering toe met tijd en dagen waarop je die wilt ontvangen.',
+                      textAlign: TextAlign.center, style: TextStyle(color: _muted)),
+                  ]),
+                ),
               )
             else
               for (final item in items)
