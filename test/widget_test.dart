@@ -623,7 +623,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
 
-    final reminderLabel = find.text('Herinneringen in de app');
+    final reminderLabel = find.text('Herinneringen aanzetten');
     await tester.ensureVisible(reminderLabel);
     final reminderTile = find.ancestor(
       of: reminderLabel,
