@@ -997,6 +997,34 @@ void main() {
     expect(restored.inAppRemindersEnabled, isFalse);
   });
 
+  test('activity reminder supports a five-minute preparation warning and exact-time alert', () {
+    final activity = DayActivity(
+      id: 'prepare-1',
+      title: 'Naar de begeleiding',
+      time: '09:00',
+    );
+
+    expect(
+      activityReminderMinutesBeforeAt(activity, DateTime(2026, 12, 1, 8, 55)),
+      5,
+    );
+    expect(
+      activityReminderMinutesBeforeAt(activity, DateTime(2026, 12, 1, 9, 0)),
+      0,
+    );
+    expect(
+      activityReminderMinutesBeforeAt(activity, DateTime(2026, 12, 1, 8, 54)),
+      isNull,
+    );
+    expect(
+      activityReminderMinutesBeforeAt(
+        DayActivity(id: 'done', title: 'Klaar', time: '09:00', done: true),
+        DateTime(2026, 12, 1, 8, 55),
+      ),
+      isNull,
+    );
+  });
+
   test('activity reminder is due only at its planned minute and when unfinished', () {
     final activity = DayActivity(
       id: 'reminder-1',
