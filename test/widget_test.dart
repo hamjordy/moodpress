@@ -153,6 +153,7 @@ void main() {
     expect(restored.repeatWeekdays, [1, 4]);
     expect(restored.repeatUntil, '2027-01-31');
     expect(restored.endTime, '15:00');
+    expect(restored.medicationReminderMinutes, [15, 5, 0]);
     expect(activityTimeLabel(restored), '10:00 – 15:00');
   });
 
@@ -1138,6 +1139,30 @@ void main() {
         everyElement(isA<ActivityReminderScheduleEntry>().having(
           (entry) => entry.isMedication, 'isMedication', isFalse,
         )));
+  });
+
+  test('medication reminder offsets are configurable and keep the scheduled-time alert', () {
+    final schedule = buildActivityReminderSchedule(
+      now: DateTime(2026, 12, 3, 8, 0),
+      activitiesFor: (_) => [
+        DayActivity(
+          id: 'medicine-custom',
+          title: 'Medicatie innemen',
+          time: '09:00',
+          symbol: '💊',
+          medicationReminderMinutes: [30, 10],
+        ),
+      ],
+      horizonDays: 1,
+    );
+
+    expect(schedule.map((entry) => entry.minutesBefore), [30, 10, 0]);
+    expect(schedule.every((entry) => entry.isMedication), isTrue);
+    expect(schedule.map((entry) => entry.scheduledAt), [
+      DateTime(2026, 12, 3, 8, 30),
+      DateTime(2026, 12, 3, 8, 50),
+      DateTime(2026, 12, 3, 9, 0),
+    ]);
   });
 
   test('notification identifiers are stable and differ by reminder occurrence', () {
