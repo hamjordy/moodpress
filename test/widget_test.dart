@@ -1054,6 +1054,21 @@ void main() {
     );
   });
 
+  test('scheduled reminder times are calculated before the activity in local time', () {
+    final day = DateTime(2026, 12, 3);
+    expect(activityReminderDateTime(day, '09:00', 15), DateTime(2026, 12, 3, 8, 45));
+    expect(activityReminderDateTime(day, '09:00', 5), DateTime(2026, 12, 3, 8, 55));
+    expect(activityReminderDateTime(day, '09:00', 0), DateTime(2026, 12, 3, 9, 0));
+    expect(activityReminderDateTime(day, 'ongeldig', 5), isNull);
+  });
+
+  test('notification identifiers are stable and differ by reminder occurrence', () {
+    final first = stableMoodPressNotificationId('2026-12-03|activity-1|15');
+    expect(first, stableMoodPressNotificationId('2026-12-03|activity-1|15'));
+    expect(first, isNot(stableMoodPressNotificationId('2026-12-03|activity-1|5')));
+    expect(first, greaterThan(0));
+  });
+
   test('activity reminder is due only at its planned minute and when unfinished', () {
     final activity = DayActivity(
       id: 'reminder-1',
