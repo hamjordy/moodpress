@@ -275,7 +275,7 @@ jobs:
               )
           if "coreLibraryDesugaring(" not in content:
               if "dependencies {" not in content:
-                  content += "\ndependencies {\n    coreLibraryDesugaring(\\"com.android.tools:desugar_jdk_libs:2.1.4\\")\n}\n"
+                  content += """\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n"""
               else:
                   content = content.replace(
                       "dependencies {",
