@@ -1096,10 +1096,10 @@ void main() {
     );
 
     expect(schedule.map((entry) => entry.activityId), [
-      'soon', 'soon', 'soon', 'tomorrow', 'tomorrow', 'tomorrow',
+      'soon', 'soon', 'tomorrow', 'tomorrow', 'tomorrow',
     ]);
-    expect(schedule.map((entry) => entry.minutesBefore), [15, 5, 0, 15, 5, 0]);
-    expect(schedule.first.scheduledAt, DateTime(2026, 12, 3, 8, 50));
+    expect(schedule.map((entry) => entry.minutesBefore), [5, 0, 15, 5, 0]);
+    expect(schedule.first.scheduledAt, DateTime(2026, 12, 3, 8, 55));
     expect(schedule.last.scheduledAt, DateTime(2026, 12, 4, 10, 0));
     expect(
       buildActivityReminderSchedule(
