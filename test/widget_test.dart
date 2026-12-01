@@ -134,6 +134,26 @@ void main() {
     expect(activityTimeLabel(restored), '10:00 – 15:00');
   });
 
+  test('appointment overlap detects intersecting time ranges', () {
+    final first = DayActivity(id: 'a', title: 'Begeleiding', time: '09:00', endTime: '10:00');
+    final overlapping = DayActivity(id: 'b', title: 'Afspraak', time: '09:45', endTime: '10:30');
+    final touching = DayActivity(id: 'c', title: 'Daarna', time: '10:00', endTime: '11:00');
+    final separate = DayActivity(id: 'd', title: 'Later', time: '11:00', endTime: '12:00');
+
+    expect(activityTimesOverlap(first, overlapping), isTrue);
+    expect(activityTimesOverlap(first, touching), isFalse);
+    expect(activityTimesOverlap(first, separate), isFalse);
+  });
+
+  test('appointments without an end time conflict only at the same start time', () {
+    final first = DayActivity(id: 'a', title: 'Begeleiding', time: '09:00');
+    final sameStart = DayActivity(id: 'b', title: 'Afspraak', time: '09:00');
+    final otherStart = DayActivity(id: 'c', title: 'Later', time: '09:30');
+
+    expect(activityTimesOverlap(first, sameStart), isTrue);
+    expect(activityTimesOverlap(first, otherStart), isFalse);
+  });
+
   test('activity times are optional and formatted with a 24-hour clock', () {
     expect(format24HourTime(const TimeOfDay(hour: 9, minute: 0)), '09:00');
     expect(format24HourTime(const TimeOfDay(hour: 15, minute: 5)), '15:05');
