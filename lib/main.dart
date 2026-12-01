@@ -383,7 +383,7 @@ String _dateKey(DateTime date) =>
     date.month.toString().padLeft(2, '0') + '-' +
     date.day.toString().padLeft(2, '0');
 
-bool _activityTimesOverlap(DayActivity first, DayActivity second) {
+bool activityTimesOverlap(DayActivity first, DayActivity second) {
   final firstStart = parse24HourTime(first.time);
   final secondStart = parse24HourTime(second.time);
   if (firstStart == null || secondStart == null) {
@@ -1691,7 +1691,7 @@ class MoodPressController extends ChangeNotifier {
             existing.id.startsWith('${activity.id}-') ||
             activity.id.startsWith('${existing.id}-');
         if (existing.id == occurrenceId || sameSeries) continue;
-        if (_activityTimesOverlap(activity, existing)) return false;
+        if (activityTimesOverlap(activity, existing)) return false;
       }
     }
     if (isNewSeries) {
