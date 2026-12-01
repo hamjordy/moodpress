@@ -447,11 +447,11 @@ void main() {
     expect(find.text('Start oefening'), findsOneWidget);
     await tester.tap(find.text('Start oefening'));
     await tester.pump();
-    expect(find.text('Adem rustig in'), findsOneWidget);
+    expect(find.text('Adem rustig in'), findsNWidgets(2));
     expect(find.text('Pauzeer'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 4));
-    expect(find.text('Adem rustig uit'), findsOneWidget);
+    expect(find.text('Adem rustig uit'), findsNWidgets(2));
 
     await tester.tap(find.text('Pauzeer'));
     await tester.pump();
