@@ -11172,6 +11172,223 @@ class _MaaltijdplannerPageState extends State<MaaltijdplannerPage> {
 }
 
 
+class MedicatiePage extends StatefulWidget {
+  const MedicatiePage({super.key, required this.controller});
+  final MoodPressController controller;
+  @override
+  State<MedicatiePage> createState() => _MedicatiePageState();
+}
+
+class _MedicatiePageState extends State<MedicatiePage> {
+  static const _weekdayLabels = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+
+  String _dateLabel(String value) {
+    final date = DateTime.tryParse(value);
+    if (date == null) return 'Geen einddatum';
+    return '${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}';
+  }
+
+  Future<void> _edit([MedicatieHerinnering? existing]) async {
+    final name = TextEditingController(text: existing?.naam ?? '');
+    final instruction = TextEditingController(text: existing?.instructie ?? '');
+    final weekdays = Set<int>.from(existing?.weekdagen ?? const [1, 2, 3, 4, 5, 6, 7]);
+    final reminderMinutes = Set<int>.from(existing?.herinneringMinuten ?? const [15, 5, 0]);
+    var time = existing?.tijd ?? '09:00';
+    var startDate = DateTime.tryParse(existing?.startDatum ?? '') ?? DateUtils.dateOnly(DateTime.now());
+    var endDate = DateTime.tryParse(existing?.eindDatum ?? '');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: Text(existing == null ? 'Medicatieherinnering toevoegen' : 'Medicatie aanpassen'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(controller: name, autofocus: true, textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(labelText: 'Naam', hintText: 'Bijvoorbeeld: ochtendmedicatie')),
+                  const SizedBox(height: 8),
+                  TextField(controller: instruction, maxLines: 2,
+                    decoration: const InputDecoration(labelText: 'Persoonlijke notitie (optioneel)', hintText: 'Bijvoorbeeld: na het ontbijt')),
+                  const SizedBox(height: 12),
+                  const Text('Herinneringstijd', style: TextStyle(fontWeight: FontWeight.w700)),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: parse24HourTime(time) ?? const TimeOfDay(hour: 9, minute: 0),
+                        builder: (ctx, child) => MediaQuery(
+                          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!,
+                        ),
+                      );
+                      if (picked != null) update(() => time = format24HourTime(picked));
+                    },
+                    icon: const Icon(Icons.schedule_outlined),
+                    label: Text(time),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Herhaal op', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Wrap(spacing: 4, children: List<Widget>.generate(7, (index) {
+                    final day = index + 1;
+                    return FilterChip(
+                      label: Text(_weekdayLabels[index]),
+                      selected: weekdays.contains(day),
+                      onSelected: (selected) => update(() {
+                        if (selected) { weekdays.add(day); } else { weekdays.remove(day); }
+                      }),
+                    );
+                  })),
+                  if (weekdays.isEmpty)
+                    const Text('Kies minimaal één weekdag.', style: TextStyle(color: Colors.red, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  const Text('Meldingen vooraf', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Wrap(spacing: 4, children: [5, 10, 15, 30].map((minutes) => FilterChip(
+                    label: Text('$minutes min.'),
+                    selected: reminderMinutes.contains(minutes),
+                    onSelected: (selected) => update(() {
+                      if (selected) { reminderMinutes.add(minutes); } else { reminderMinutes.remove(minutes); }
+                    }),
+                  )).toList()),
+                  const Text('De melding op de ingestelde tijd blijft altijd aan.', style: TextStyle(color: _muted, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  const Text('Periode', style: TextStyle(fontWeight: FontWeight.w700)),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context, initialDate: startDate,
+                        firstDate: DateTime(2000), lastDate: DateTime(2100),
+                        helpText: 'Startdatum',
+                      );
+                      if (picked != null) update(() => startDate = DateUtils.dateOnly(picked));
+                    },
+                    icon: const Icon(Icons.event_outlined),
+                    label: Text('Start: ${_dateLabel(_dateKey(startDate))}'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context, initialDate: endDate ?? startDate,
+                        firstDate: startDate, lastDate: DateTime(2100),
+                        helpText: 'Einddatum (optioneel)',
+                      );
+                      if (picked != null) update(() => endDate = DateUtils.dateOnly(picked));
+                    },
+                    icon: const Icon(Icons.event_available_outlined),
+                    label: Text(endDate == null ? 'Geen einddatum' : 'Eindigt: ${_dateLabel(_dateKey(endDate!))}'),
+                  ),
+                  if (endDate != null)
+                    TextButton(onPressed: () => update(() => endDate = null), child: const Text('Einddatum wissen')),
+                  const SizedBox(height: 8),
+                  const Text('MoodPress herinnert je op de ingestelde tijden. Volg altijd je eigen medicatieafspraken; de app geeft geen doseeradvies.',
+                    style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuleren')),
+            FilledButton(
+              onPressed: weekdays.isEmpty || name.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, true),
+              child: const Text('Opslaan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true && name.text.trim().isNotEmpty && weekdays.isNotEmpty) {
+      await widget.controller.saveMedicatieHerinnering(MedicatieHerinnering(
+        id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        naam: name.text.trim(), tijd: time, weekdagen: weekdays.toList()..sort(),
+        instructie: instruction.text.trim(), startDatum: _dateKey(startDate),
+        eindDatum: endDate == null ? null : _dateKey(endDate!),
+        herinneringMinuten: reminderMinutes.toList()..sort((a, b) => b.compareTo(a)),
+        actief: existing?.actief ?? true,
+      ));
+    }
+    name.dispose();
+    instruction.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.controller,
+    builder: (context, _) {
+      final items = widget.controller.medicatieHerinneringen;
+      return PageFrame(
+        title: 'Medicatie',
+        subtitle: 'Een overzicht van je eigen herinneringen.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  const Icon(Icons.notifications_active_outlined, color: _brand, size: 28),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text('Herinneringen worden op dit apparaat bewaard. Zet meldingen aan bij Instellingen om ze te ontvangen.',
+                    style: TextStyle(color: _muted, height: 1.35))),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => _edit(),
+              icon: const Icon(Icons.add),
+              label: const Text('Medicatieherinnering toevoegen'),
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              const EmptyStateCard(
+                icon: Icons.medication_outlined,
+                title: 'Nog geen medicatieherinneringen',
+                description: 'Voeg een herinnering toe met tijd en dagen waarop je die wilt ontvangen.',
+              )
+            else
+              for (final item in items)
+                Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: _brandPale,
+                      child: const Icon(Icons.medication_outlined, color: _brand),
+                    ),
+                    title: Text(item.naam, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(
+                      '${item.tijd} · ${item.weekdagen.map((d) => _weekdayLabels[d - 1]).join(', ')}'
+                      '${item.instructie.isEmpty ? '' : '\n' + item.instructie}'
+                      '${item.eindDatum == null ? '' : '\nTot en met ${_dateLabel(item.eindDatum!)}'}',
+                    ),
+                    isThreeLine: item.instructie.isNotEmpty || item.eindDatum != null,
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (value) {
+                        if (value == 'edit') _edit(item);
+                        if (value == 'delete') widget.controller.deleteMedicatieHerinnering(item.id);
+                        if (value == 'toggle') widget.controller.toggleMedicatieHerinnering(item.id);
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(value: 'toggle', child: Text(item.actief ? 'Pauzeren' : 'Activeren')),
+                        const PopupMenuItem(value: 'edit', child: Text('Aanpassen')),
+                        const PopupMenuItem(value: 'delete', child: Text('Verwijderen')),
+                      ],
+                    ),
+                    onTap: () => _edit(item),
+                  ),
+                ),
+            const SizedBox(height: 8),
+            const Text('Let op: meldingen zijn herinneringen, geen controle of medicatie daadwerkelijk is ingenomen. Test meldingen op je eigen Android-apparaat.',
+              style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class BudgetplannerPage extends StatefulWidget {
   const BudgetplannerPage({super.key, required this.controller});
   final MoodPressController controller;
