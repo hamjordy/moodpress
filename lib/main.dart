@@ -495,6 +495,18 @@ String activityTimeLabel(DayActivity activity) {
   return 'Geen vast tijdstip';
 }
 
+int totalDaySteps(List<DayActivity> activities) =>
+    activities.fold<int>(0, (total, activity) => total + activity.steps.length);
+
+int completedDaySteps(List<DayActivity> activities) =>
+    activities.fold<int>(
+      0,
+      (total, activity) => total +
+          _normalizeStepProgress(activity.steps, activity.stepDone)
+              .where((done) => done)
+              .length,
+    );
+
 String format24HourTime(TimeOfDay time) =>
     '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
@@ -3479,6 +3491,85 @@ class FocusedActivityAnnouncement extends StatelessWidget {
       );
 }
 
+
+class _DayStepsProgressCard extends StatelessWidget {
+  const _DayStepsProgressCard({
+    required this.completed,
+    required this.total,
+    required this.openPlan,
+  });
+
+  final int completed;
+  final int total;
+  final VoidCallback openPlan;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = total == 0 ? 0.0 : completed / total;
+    final allDone = completed == total;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: _brandPale,
+                  child: Icon(Icons.checklist_rounded, color: _brand),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Kleine stappen van vandaag',
+                        style: TextStyle(color: _ink, fontWeight: FontWeight.w700, fontSize: 15),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        allDone
+                            ? 'Alle stappen zijn afgerond. Goed gedaan!'
+                            : completed.toString() + ' van ' + total.toString() + ' stappen afgerond. Eén stap tegelijk.',
+                        style: const TextStyle(color: _muted, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  (progress * 100).round().toString() + '%',
+                  style: const TextStyle(color: _brand, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(height: 13),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                backgroundColor: _brandPale,
+                valueColor: const AlwaysStoppedAnimation<Color>(_brand),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: openPlan,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                label: const Text('Bekijk mijn stappen'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class TodayPage extends StatelessWidget {
   const TodayPage({
     super.key,
@@ -3630,6 +3721,14 @@ class TodayPage extends StatelessWidget {
               );
             },
           ),
+          if (totalDaySteps(todayActivities) > 0) ...[
+            const SizedBox(height: 18),
+            _DayStepsProgressCard(
+              completed: completedDaySteps(todayActivities),
+              total: totalDaySteps(todayActivities),
+              openPlan: openPlan,
+            ),
+          ],
           const SizedBox(height: 24),
           WeekOverviewCard(
             controller: controller,
