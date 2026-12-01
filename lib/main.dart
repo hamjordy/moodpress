@@ -8862,69 +8862,202 @@ class _SignaalplanPageState extends State<SignaalplanPage> {
   );
 }
 
-class RustigeAdemhalingCard extends StatelessWidget {
+class RustigeAdemhalingCard extends StatefulWidget {
   const RustigeAdemhalingCard({super.key});
 
   @override
-  Widget build(BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFFF2ECFF), Color(0xFFFFF0F5)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.air_rounded, color: _brand, size: 25),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Rustig ademen',
-                      style: TextStyle(
-                        color: _ink,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  Text('2 min', style: TextStyle(color: _muted, fontSize: 12)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Een korte oefening zonder je adem vast te houden. Doe rustig mee en forceer niets.',
-                style: TextStyle(color: _muted, height: 1.45),
-              ),
-              const SizedBox(height: 14),
-              const _BreathingStep(
-                number: '1',
-                title: 'Adem rustig in',
-                detail: 'Tel in gedachten tot 4 terwijl je comfortabel inademt.',
-              ),
-              const SizedBox(height: 9),
-              const _BreathingStep(
-                number: '2',
-                title: 'Adem rustig uit',
-                detail: 'Tel in gedachten tot 6 terwijl je ontspannen uitademt.',
-              ),
-              const SizedBox(height: 9),
-              const _BreathingStep(
-                number: '3',
-                title: 'Herhaal op jouw tempo',
-                detail: 'Herhaal dit ongeveer 2 minuten. Stop als het niet prettig voelt en adem normaal verder.',
-              ),
-            ],
+  State<RustigeAdemhalingCard> createState() => _RustigeAdemhalingCardState();
+}
+
+class _RustigeAdemhalingCardState extends State<RustigeAdemhalingCard> {
+  static const int _durationSeconds = 120;
+  Timer? _timer;
+  int _elapsedSeconds = 0;
+  bool _running = false;
+  bool _completed = false;
+
+  int get _remainingSeconds => _durationSeconds - _elapsedSeconds;
+
+  String get _phase =>
+      _elapsedSeconds % 10 < 4 ? 'Adem rustig in' : 'Adem rustig uit';
+
+  String get _timeLabel {
+    final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  void _start() {
+    if (_completed) {
+      _elapsedSeconds = 0;
+      _completed = false;
+    }
+    if (_running) return;
+    setState(() => _running = true);
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _elapsedSeconds++;
+        if (_elapsedSeconds >= _durationSeconds) {
+          _elapsedSeconds = _durationSeconds;
+          _running = false;
+          _completed = true;
+          _timer?.cancel();
+        }
+      });
+    });
+  }
+
+  void _pause() {
+    _timer?.cancel();
+    setState(() => _running = false);
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    setState(() {
+      _elapsedSeconds = 0;
+      _running = false;
+      _completed = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _completed
+        ? 'Oefening afgerond'
+        : _running
+            ? _phase
+            : _elapsedSeconds > 0
+                ? 'Oefening gepauzeerd'
+                : 'Volg je eigen tempo';
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFF2ECFF), Color(0xFFFFF0F5)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
-      );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.air_rounded, color: _brand, size: 25),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Rustig ademen',
+                    style: TextStyle(
+                      color: _ink,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text('2 min', style: TextStyle(color: _muted, fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Een korte oefening zonder je adem vast te houden. Doe rustig mee en forceer niets.',
+              style: TextStyle(color: _muted, height: 1.45),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    _timeLabel,
+                    style: const TextStyle(
+                      color: _brand,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _completed
+                        ? 'Goed gedaan. Neem rustig de tijd.'
+                        : _running
+                            ? (_phase == 'Adem rustig in'
+                                ? 'Tel rustig tot 4'
+                                : 'Tel rustig tot 6')
+                            : 'In 4 tellen in, in 6 tellen uit.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: _muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _running ? _pause : _start,
+                        icon: Icon(_running
+                            ? Icons.pause_rounded
+                            : _completed
+                                ? Icons.replay_rounded
+                                : Icons.play_arrow_rounded),
+                        label: Text(_running
+                            ? 'Pauzeer'
+                            : _completed
+                                ? 'Opnieuw'
+                                : _elapsedSeconds > 0
+                                    ? 'Verdergaan'
+                                    : 'Start oefening'),
+                      ),
+                      if (_running || _elapsedSeconds > 0)
+                        OutlinedButton(
+                          onPressed: _stop,
+                          child: const Text('Stoppen'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Stop direct als je duizelig wordt of als de oefening niet prettig voelt. Adem dan gewoon verder op jouw manier.',
+              style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _BreathingStep extends StatelessWidget {
