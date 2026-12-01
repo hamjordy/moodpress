@@ -2031,16 +2031,17 @@ void main() {
   test('personal prikkel insights summarize levels, weekdays and weekly trend', () {
     final today = DateTime(2026, 11, 25);
     final measurements = [
-      PrikkelMeting(id: 'mon-low', level: 2, createdAt: DateTime(2026, 11, 23, 9)),
-      PrikkelMeting(id: 'tue-high', level: 5, createdAt: DateTime(2026, 11, 24, 9)),
-      PrikkelMeting(id: 'tue-mid', level: 5, createdAt: DateTime(2026, 11, 24, 18)),
-      PrikkelMeting(id: 'prev-week', level: 4, createdAt: DateTime(2026, 11, 17, 9)),
+      PrikkelMeting(id: 'mon-low', level: 2, energy: 2, createdAt: DateTime(2026, 11, 23, 9)),
+      PrikkelMeting(id: 'tue-high', level: 5, energy: 4, createdAt: DateTime(2026, 11, 24, 9)),
+      PrikkelMeting(id: 'tue-mid', level: 5, energy: 5, createdAt: DateTime(2026, 11, 24, 18)),
+      PrikkelMeting(id: 'prev-week', level: 4, energy: 1, createdAt: DateTime(2026, 11, 17, 9)),
     ];
 
     final insights = berekenPrikkelInzichten(measurements, vandaag: today);
 
     expect(insights.totalMeasurements, 4);
     expect(insights.averageLevel, 4.0);
+    expect(insights.averageEnergy, 3.0);
     expect(insights.mostCommonLevel, 5);
     expect(insights.highestAverageWeekday, DateTime.tuesday);
     expect(insights.highestAverageWeekdayLevel, closeTo(14 / 3, 0.0001));
@@ -2057,6 +2058,7 @@ void main() {
 
     expect(insights.totalMeasurements, 0);
     expect(insights.averageLevel, isNull);
+    expect(insights.averageEnergy, isNull);
     expect(insights.mostCommonLevel, isNull);
     expect(insights.highestAverageWeekday, isNull);
     expect(insights.recentAverage, isNull);
