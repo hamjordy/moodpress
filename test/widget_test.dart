@@ -2450,4 +2450,54 @@ void main() {
   });
 
 
+
+  test('household task keeps its room and checked state when serialized', () {
+    const task = HuishoudTaak(
+      id: 'clean-kitchen',
+      naam: 'Aanrecht schoonmaken',
+      ruimte: 'Keuken',
+      afgevinkt: true,
+    );
+    final restored = HuishoudTaak.fromJson(task.toJson());
+    expect(restored.id, 'clean-kitchen');
+    expect(restored.naam, 'Aanrecht schoonmaken');
+    expect(restored.ruimte, 'Keuken');
+    expect(restored.afgevinkt, isTrue);
+
+    final legacy = HuishoudTaak.fromJson({'id': 'old', 'naam': 'Stofzuigen'});
+    expect(legacy.ruimte, 'Algemeen');
+    expect(legacy.afgevinkt, isFalse);
+  });
+
+  testWidgets('household page shows tasks and allows checking them off', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = MoodPressController(
+      initialHouseholdTasks: const [
+        HuishoudTaak(
+          id: 'wash-dishes',
+          naam: 'Afwassen',
+          ruimte: 'Keuken',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: Material(child: HuishoudenPage(controller: controller))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Huishouden'), findsOneWidget);
+    expect(find.text('Afwassen'), findsOneWidget);
+    expect(find.text('1 taak te doen'), findsOneWidget);
+
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+
+    expect(controller.huishoudTaken.single.afgevinkt, isTrue);
+    expect(find.text('Afgerond'), findsOneWidget);
+  });
+
 }
