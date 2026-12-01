@@ -418,6 +418,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mijn rustplan'), findsOneWidget);
+    expect(find.text('Rustig ademen'), findsOneWidget);
+    expect(find.text('Adem rustig in'), findsOneWidget);
+    expect(find.text('Adem rustig uit'), findsOneWidget);
     expect(find.text('Je rustplan is nog leeg'), findsOneWidget);
 
     await tester.tap(find.text('Rustactiviteit toevoegen'));
