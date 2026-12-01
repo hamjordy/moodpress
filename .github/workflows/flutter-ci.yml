@@ -2,7 +2,7 @@ name: Flutter checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/professional-home-screen]
   pull_request:
     branches: [main]
 
