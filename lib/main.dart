@@ -3024,6 +3024,7 @@ class BegeleidingPage extends StatelessWidget {
     final locatie = TextEditingController(text: bestaand?.locatie ?? '');
     final notitie = TextEditingController(text: bestaand?.notitie ?? '');
     final dagen = Set<int>.from(bestaand?.dagen ?? <int>[1, 2, 3, 4, 5]);
+    final uitzonderingen = List<String>.from(bestaand?.uitzonderingsDatums ?? const <String>[]);
     var start = bestaand?.starttijd ?? '09:00';
     var einde = bestaand?.eindtijd ?? '10:00';
     final resultaat = await showDialog<bool>(
@@ -3073,6 +3074,49 @@ class BegeleidingPage extends StatelessWidget {
                   TextField(controller: locatie, decoration: const InputDecoration(labelText: 'Locatie (optioneel)')),
                   const SizedBox(height: 10),
                   TextField(controller: notitie, maxLines: 2, decoration: const InputDecoration(labelText: 'Afspraken of aandachtspunten (optioneel)')),
+                  const SizedBox(height: 18),
+                  const Text('Eenmalig overslaan', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  const Text('Bijvoorbeeld bij vakantie, ziekte of een roosterwijziging.'),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final gekozen = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime(2035, 12, 31),
+                        helpText: 'Kies een datum waarop begeleiding niet doorgaat',
+                      );
+                      if (gekozen != null) {
+                        final sleutel = _dateKey(gekozen);
+                        if (!uitzonderingen.contains(sleutel)) {
+                          setDialogState(() => uitzonderingen.add(sleutel));
+                          uitzonderingen.sort();
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.event_busy_outlined),
+                    label: const Text('Datum overslaan'),
+                  ),
+                  if (uitzonderingen.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    ...uitzonderingen.map((sleutel) {
+                      final delen = sleutel.split('-');
+                      final label = delen.length == 3 ? '${delen[2]}-${delen[1]}-${delen[0]}' : sleutel;
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.event_busy_outlined, color: _muted),
+                        title: Text(label),
+                        trailing: IconButton(
+                          tooltip: 'Uitzondering verwijderen',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setDialogState(() => uitzonderingen.remove(sleutel)),
+                        ),
+                      );
+                    }),
+                  ],
                 ],
               ),
             ),
@@ -3096,7 +3140,7 @@ class BegeleidingPage extends StatelessWidget {
       eindtijd: einde,
       locatie: locatie.text.trim(),
       notitie: notitie.text.trim(),
-      uitzonderingsDatums: List<String>.from(bestaand?.uitzonderingsDatums ?? const <String>[]),
+      uitzonderingsDatums: uitzonderingen,
     ));
   }
 
