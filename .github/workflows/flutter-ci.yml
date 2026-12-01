@@ -107,9 +107,9 @@ jobs:
           if "mavenCentral()" not in block:
               additions.append("        mavenCentral()")
           if additions:
-              insertion = "\\n".join(additions) + "\\n"
+              insertion = "\n".join(additions) + "\n"
               insert_at = repositories_start + len("repositories {")
-              content = content[:insert_at] + "\\n" + insertion + content[insert_at:]
+              content = content[:insert_at] + "\n" + insertion + content[insert_at:]
               path.write_text(content)
           print("Android plugin repositories include Google and Maven Central.")
           PY
