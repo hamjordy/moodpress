@@ -1022,13 +1022,17 @@ void main() {
     expect(totalDaySteps([]), 0);
   });
 
-  test('activity reminder supports a five-minute preparation warning and exact-time alert', () {
+  test('activity reminder supports fifteen-minute and five-minute preparation warnings and exact-time alert', () {
     final activity = DayActivity(
       id: 'prepare-1',
       title: 'Naar de begeleiding',
       time: '09:00',
     );
 
+    expect(
+      activityReminderMinutesBeforeAt(activity, DateTime(2026, 12, 1, 8, 45)),
+      15,
+    );
     expect(
       activityReminderMinutesBeforeAt(activity, DateTime(2026, 12, 1, 8, 55)),
       5,
