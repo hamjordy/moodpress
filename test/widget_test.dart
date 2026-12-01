@@ -2583,6 +2583,8 @@ void main() {
     expect(find.text('Bel mijn contactpersoon'), findsOneWidget);
     expect(find.text('Rustknop'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Rustknop'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Rustknop'));
     await tester.pumpAndSettle();
     expect(find.text('Even rust nemen'), findsOneWidget);
