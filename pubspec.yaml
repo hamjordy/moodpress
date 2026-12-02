@@ -27,7 +27,7 @@ dev_dependencies:
 
 msix_config:
   display_name: DagKompas
-  logo_path: assets/brand/dagkompas-icon.jpg
+  logo_path: assets/brand/dagkompas-icon.png
   publisher_display_name: hamjordy
   identity_name: hamjordy.MoodPress
   publisher: "CN=36577445-3505-488A-A526-EB882DDF7D63"
@@ -39,4 +39,4 @@ msix_config:
 flutter:
   uses-material-design: true
   assets:
-    - assets/brand/dagkompas-icon.jpg
+    - assets/brand/dagkompas-icon.png
