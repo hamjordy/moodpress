@@ -389,7 +389,10 @@ void main() {
     expect(find.text('Eerdere notities'), findsOneWidget);
     expect(find.textContaining('Ik heb een fijne wandeling gemaakt.'), findsOneWidget);
 
-    await tester.tap(find.textContaining('Dinsdag 24 november'));
+    final earlierNote = find.textContaining('Dinsdag 24 november');
+    await tester.ensureVisible(earlierNote);
+    await tester.pumpAndSettle();
+    await tester.tap(earlierNote);
     await tester.pumpAndSettle();
 
     final diaryFields = tester.widgetList<TextField>(
