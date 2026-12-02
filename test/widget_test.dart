@@ -332,6 +332,8 @@ void main() {
       date: DateTime(2026, 11, 25),
       feeling: 'Goed',
       text: 'Vandaag rustig gewandeld.',
+      trigger: 'Veel geluid op het station.',
+      helped: 'Een rustige plek opgezocht.',
       updatedAt: DateTime(2026, 11, 25, 18, 30),
     );
 
@@ -340,7 +342,16 @@ void main() {
     expect(restored.date, DateTime(2026, 11, 25));
     expect(restored.feeling, 'Goed');
     expect(restored.text, 'Vandaag rustig gewandeld.');
+    expect(restored.trigger, 'Veel geluid op het station.');
+    expect(restored.helped, 'Een rustige plek opgezocht.');
     expect(restored.updatedAt, DateTime(2026, 11, 25, 18, 30));
+    final legacy = DagboekNotitie.fromJson({
+      'date': '2026-11-25',
+      'feeling': 'Goed',
+      'text': 'Oude notitie zonder reflectievelden.',
+    });
+    expect(legacy.trigger, isEmpty);
+    expect(legacy.helped, isEmpty);
   });
 
   testWidgets('diary page opens from navigation and loads a saved note', (tester) async {
@@ -356,6 +367,8 @@ void main() {
           date: date,
           feeling: 'Goed',
           text: 'Ik heb een fijne wandeling gemaakt.',
+          trigger: 'Het was druk in de winkel.',
+          helped: 'Even buiten staan.',
           updatedAt: date,
         ),
       ],
@@ -379,8 +392,12 @@ void main() {
     await tester.tap(find.textContaining('Dinsdag 24 november'));
     await tester.pumpAndSettle();
 
-    final textField = tester.widget<TextField>(find.descendant(of: find.byType(DagboekPage), matching: find.byType(TextField)).first);
-    expect(textField.controller!.text, 'Ik heb een fijne wandeling gemaakt.');
+    final diaryFields = tester.widgetList<TextField>(
+      find.descendant(of: find.byType(DagboekPage), matching: find.byType(TextField)),
+    ).toList();
+    expect(diaryFields[0].controller!.text, 'Ik heb een fijne wandeling gemaakt.');
+    expect(diaryFields[1].controller!.text, 'Het was druk in de winkel.');
+    expect(diaryFields[2].controller!.text, 'Even buiten staan.');
   });
 
   test('rest plan activity keeps its details when serialized', () {
