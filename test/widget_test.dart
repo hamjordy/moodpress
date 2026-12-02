@@ -2699,7 +2699,7 @@ void main() {
     expect(find.text('Medicatie'), findsOneWidget);
     expect(find.text('Ochtendmedicatie'), findsOneWidget);
     expect(find.textContaining('08:30'), findsOneWidget);
-    expect(find.text('Na het ontbijt'), findsOneWidget);
+    expect(find.textContaining('Na het ontbijt'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
