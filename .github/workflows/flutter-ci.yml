@@ -19,18 +19,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Prepare DagKompas image asset
+      - name: Generate DagKompas image asset
         shell: bash
         run: |
-          python - <<'PY'
-          import base64
-          from pathlib import Path
-          encoded = Path("assets/brand/dagkompas-icon.jpg.b64").read_text(encoding="ascii").strip()
-          image = base64.b64decode(encoded, validate=True)
-          if image[:3] != bytes([0xFF, 0xD8, 0xFF]):
-              raise SystemExit("DagKompas image asset is not a valid JPEG file")
-          Path("assets/brand/dagkompas-icon.jpg").write_bytes(image)
-          PY
+          python -m pip install --quiet Pillow
+          python tool/generate_brand_assets.py
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
@@ -45,37 +38,11 @@ jobs:
           cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter create --platforms=windows .
-      - name: Prepare DagKompas image asset
-        shell: pwsh
-        run: |
-          $encoded = (Get-Content "assets/brand/dagkompas-icon.jpg.b64" -Raw).Trim()
-          [System.IO.File]::WriteAllBytes("assets/brand/dagkompas-icon.jpg", [Convert]::FromBase64String($encoded))
-      - name: Apply DagKompas Windows application icon
+      - name: Generate DagKompas image asset and Windows icon
         shell: pwsh
         run: |
           python -m pip install --quiet Pillow
-          @'
-          from PIL import Image
-          from pathlib import Path
-          source = Image.open("assets/brand/dagkompas-icon.jpg").convert("RGBA")
-          output = Path("windows/runner/resources/app_icon.ico")
-          output.parent.mkdir(parents=True, exist_ok=True)
-          source.save(output, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
-          print("DagKompas Windows application icon installed.")
-          '@ | python -
-      - name: Apply DagKompas Windows application icon
-        shell: pwsh
-        run: |
-          python -m pip install --quiet Pillow
-          @'
-          from PIL import Image
-          from pathlib import Path
-          source = Image.open("assets/brand/dagkompas-icon.jpg").convert("RGBA")
-          output = Path("windows/runner/resources/app_icon.ico")
-          output.parent.mkdir(parents=True, exist_ok=True)
-          source.save(output, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
-          print("DagKompas Windows application icon installed.")
-          '@ | python -
+          python tool/generate_brand_assets.py
       - name: Silence deprecated coroutine header warning for Windows plugins
         shell: pwsh
         run: |
@@ -156,31 +123,32 @@ jobs:
               path.write_text(content)
           print("Android plugin repositories include Google and Maven Central.")
           PY
+      - name: Generate DagKompas image asset
+        shell: bash
+        run: |
+          python -m pip install --quiet Pillow
+          python tool/generate_brand_assets.py
       - name: Apply DagKompas Android launcher icon
         shell: bash
         run: |
           python - <<'PY'
-          import base64
           from pathlib import Path
 
-          encoded_icon = Path("assets/brand/dagkompas-icon.jpg.b64").read_text(encoding="ascii").strip()
-          icon_bytes = base64.b64decode(encoded_icon, validate=True)
-          if icon_bytes[:3] != bytes([0xFF, 0xD8, 0xFF]):
-              raise SystemExit("DagKompas launcher icon is not a valid JPEG file")
+          icon_path = Path("assets/brand/dagkompas-icon.png")
+          icon_bytes = icon_path.read_bytes()
+          if icon_bytes[:8] != bytes([137, 80, 78, 71, 13, 10, 26, 10]):
+              raise SystemExit("DagKompas launcher icon is not a valid PNG file")
 
-          Path("assets/brand/dagkompas-icon.jpg").write_bytes(icon_bytes)
           resources = Path("android/app/src/main/res")
-          foreground = resources / "drawable-nodpi" / "ic_launcher_foreground.jpg"
+          foreground = resources / "drawable-nodpi" / "ic_launcher_foreground.png"
           foreground.parent.mkdir(parents=True, exist_ok=True)
           foreground.write_bytes(icon_bytes)
 
-          # Fallback icons for Android versions that do not support adaptive icons.
           legacy = resources / "mipmap-xxxhdpi"
           legacy.mkdir(parents=True, exist_ok=True)
-          (legacy / "ic_launcher.jpg").write_bytes(icon_bytes)
-          (legacy / "ic_launcher_round.jpg").write_bytes(icon_bytes)
+          (legacy / "ic_launcher.png").write_bytes(icon_bytes)
+          (legacy / "ic_launcher_round.png").write_bytes(icon_bytes)
 
-          # Adaptive icons are used by Android 8.0 and newer.
           adaptive = resources / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
           adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
