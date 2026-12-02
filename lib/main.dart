@@ -8758,6 +8758,59 @@ class SupportPage extends StatelessWidget {
   const SupportPage({super.key, required this.controller});
   final MoodPressController controller;
 
+  Future<void> _startEmergencyCall(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Noodoproep naar 112?'),
+        content: const Text(
+          'Gebruik 112 alleen bij direct gevaar of een spoedsituatie. '
+          'Na bevestigen opent de telefoon-app met 112. Controleer het nummer '
+          'en start de oproep daar. MoodPress is geen alarmcentrale.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuleren'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Doorgaan naar 112'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      final opened = await launchUrl(
+        Uri(scheme: 'tel', path: '112'),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'De telefoon-app kon niet worden geopend. Bel 112 rechtstreeks '
+              'met een telefoon als er direct gevaar is.',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Bellen wordt op dit apparaat niet ondersteund. Gebruik bij '
+              'direct gevaar een telefoon om 112 te bellen.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => PageFrame(
         title: 'Mijn steun',
@@ -8834,6 +8887,47 @@ class SupportPage extends StatelessWidget {
           const SizedBox(height: 10),
           SupportCard(title: 'Telefoonnummer contactpersoon', value: (controller.support['phone'] ?? '').isEmpty ? 'Nog niet ingevuld' : controller.support['phone']!, icon: Icons.phone_outlined, edit: () => editSupport(context, controller, 'phone', 'Telefoonnummer contactpersoon')),
           const SizedBox(height: 20),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1F0),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE7A6A1)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Direct gevaar of spoed?',
+                  style: TextStyle(
+                    color: Color(0xFF8F1D18),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Bel 112 bij direct gevaar. Je krijgt eerst een bevestiging; '
+                  'daarna opent de telefoon-app.',
+                  style: TextStyle(color: _ink, height: 1.4, fontSize: 13),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  key: const ValueKey('moodpress-emergency-112'),
+                  onPressed: () => _startEmergencyCall(context),
+                  icon: const Icon(Icons.emergency_rounded),
+                  label: const Text('Noodoproep – 112'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFB3261E),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
