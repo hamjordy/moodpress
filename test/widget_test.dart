@@ -489,7 +489,7 @@ void main() {
       ..preferences = const MoodPressPreferences(hasSeenWelcome: true);
     await tester.pumpWidget(MoodPressApp(controller: controller));
 
-    expect(find.text('MoodPress'), findsOneWidget);
+    expect(find.text('DagKompas'), findsOneWidget);
     expect(find.text('Rust en overzicht in je dag.'), findsOneWidget);
     expect(find.text('Je omgeving wordt klaargemaakt…'), findsOneWidget);
     expect(find.byType(MoodPressSplashScreen), findsOneWidget);
@@ -507,7 +507,7 @@ void main() {
     await tester.pumpWidget(MoodPressApp(controller: controller));
 
     expect(find.byType(MoodPressWelcomeScreen), findsOneWidget);
-    expect(find.text('Welkom bij MoodPress'), findsOneWidget);
+    expect(find.text('Welkom bij DagKompas'), findsOneWidget);
     expect(find.text('Maak je dag overzichtelijk'), findsOneWidget);
     expect(find.text('Kleine stappen zijn genoeg'), findsOneWidget);
     expect(find.text('Ruimte voor rust'), findsOneWidget);
@@ -567,10 +567,10 @@ void main() {
     expect(find.text('Instellingen').last, findsOneWidget);
 
     expect(find.text('Privacy en jouw gegevens'), findsOneWidget);
-    expect(find.textContaining('MoodPress gebruikt geen account of cloud.'), findsOneWidget);
+    expect(find.textContaining('DagKompas gebruikt geen account of cloud.'), findsOneWidget);
     expect(find.textContaining('Je prikkelmetingen bevatten ook je energieniveau.'), findsOneWidget);
-    expect(find.text('Waar MoodPress niet voor is'), findsOneWidget);
-    expect(find.textContaining('MoodPress is geen crisisdienst.'), findsOneWidget);
+    expect(find.text('Waar DagKompas niet voor is'), findsOneWidget);
+    expect(find.textContaining('DagKompas is geen crisisdienst.'), findsOneWidget);
     expect(find.textContaining('Als je direct gevaar loopt, bel 112.'), findsOneWidget);
     expect(find.text('Wis alle gegevens op dit apparaat'), findsOneWidget);
 
@@ -614,7 +614,7 @@ void main() {
     await tester.tap(find.text('Meer'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Meer in MoodPress'), findsOneWidget);
+    expect(find.text('Meer in DagKompas'), findsOneWidget);
     expect(find.text('Mijn steun'), findsOneWidget);
     expect(find.text('Instellingen'), findsOneWidget);
     expect(find.text('Dagboek'), findsOneWidget);
