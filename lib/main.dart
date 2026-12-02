@@ -586,18 +586,24 @@ class DagboekNotitie {
     required this.date,
     required this.feeling,
     required this.text,
+    this.trigger = '',
+    this.helped = '',
     required this.updatedAt,
   });
 
   final DateTime date;
   final String feeling;
   final String text;
+  final String trigger;
+  final String helped;
   final DateTime updatedAt;
 
   Map<String, dynamic> toJson() => {
         'date': _dateKey(date),
         'feeling': feeling,
         'text': text,
+        'trigger': trigger,
+        'helped': helped,
         'updatedAt': updatedAt.toIso8601String(),
       };
 
@@ -609,6 +615,8 @@ class DagboekNotitie {
       date: DateTime(date.year, date.month, date.day),
       feeling: json['feeling'] is String ? json['feeling'] as String : '',
       text: json['text'] is String ? json['text'] as String : '',
+      trigger: json['trigger'] is String ? json['trigger'] as String : '',
+      helped: json['helped'] is String ? json['helped'] as String : '',
       updatedAt: updatedAt ?? date,
     );
   }
@@ -2033,6 +2041,8 @@ class MoodPressController extends ChangeNotifier {
     DateTime date, {
     required String feeling,
     required String text,
+    String trigger = '',
+    String helped = '',
   }) async {
     final normalizedDate = DateTime(date.year, date.month, date.day);
     final index = dagboekNotities.indexWhere(
@@ -2042,6 +2052,8 @@ class MoodPressController extends ChangeNotifier {
       date: normalizedDate,
       feeling: feeling,
       text: text.trim(),
+      trigger: trigger.trim(),
+      helped: helped.trim(),
       updatedAt: DateTime.now(),
     );
     if (index < 0) {
@@ -9123,6 +9135,8 @@ class DagboekPage extends StatefulWidget {
 class _DagboekPageState extends State<DagboekPage> {
   late DateTime _selectedDate;
   late TextEditingController _textController;
+  late TextEditingController _triggerController;
+  late TextEditingController _helpedController;
   String _feeling = 'Neutraal';
 
   static const _feelings = [
@@ -9139,6 +9153,8 @@ class _DagboekPageState extends State<DagboekPage> {
     final now = DateTime.now();
     _selectedDate = DateTime(now.year, now.month, now.day);
     _textController = TextEditingController();
+    _triggerController = TextEditingController();
+    _helpedController = TextEditingController();
     _loadSelectedEntry();
   }
 
@@ -9146,11 +9162,15 @@ class _DagboekPageState extends State<DagboekPage> {
     final entry = widget.controller.dagboekNotitieVoor(_selectedDate);
     _feeling = entry?.feeling ?? 'Neutraal';
     _textController.text = entry?.text ?? '';
+    _triggerController.text = entry?.trigger ?? '';
+    _helpedController.text = entry?.helped ?? '';
   }
 
   @override
   void dispose() {
     _textController.dispose();
+    _triggerController.dispose();
+    _helpedController.dispose();
     super.dispose();
   }
 
@@ -9182,6 +9202,8 @@ class _DagboekPageState extends State<DagboekPage> {
       _selectedDate,
       feeling: _feeling,
       text: _textController.text,
+      trigger: _triggerController.text,
+      helped: _helpedController.text,
     );
     if (!mounted) return;
     setState(() {});
@@ -9214,6 +9236,8 @@ class _DagboekPageState extends State<DagboekPage> {
     setState(() {
       _feeling = 'Neutraal';
       _textController.clear();
+      _triggerController.clear();
+      _helpedController.clear();
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -9316,6 +9340,38 @@ class _DagboekPageState extends State<DagboekPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Wat gaf spanning?',
+                  style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 7),
+                TextField(
+                  controller: _triggerController,
+                  minLines: 2,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Bijvoorbeeld: drukte, geluiden of een onverwachte verandering',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Wat hielp jou?',
+                  style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 7),
+                TextField(
+                  controller: _helpedController,
+                  minLines: 2,
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Bijvoorbeeld: even alleen zijn, wandelen of iemand bellen',
+                    alignLabelWithHint: true,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 10,
@@ -9380,8 +9436,13 @@ class _DagboekPageState extends State<DagboekPage> {
                       ' ' + _formatDutchDate(entry.date),
                 ),
                 subtitle: Text(
-                  entry.feeling + ' · ' + entry.text,
-                  maxLines: 2,
+                  [
+                    entry.feeling,
+                    if (entry.trigger.isNotEmpty) 'Spanning: ' + entry.trigger,
+                    if (entry.helped.isNotEmpty) 'Hielp: ' + entry.helped,
+                    entry.text,
+                  ].join(' · '),
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
                 trailing: const Icon(Icons.chevron_right),
