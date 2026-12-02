@@ -2,7 +2,7 @@ name: DagKompas checks
 
 on:
   push:
-    branches: [main, feature/professional-home-screen]
+    branches: [main, feature/professional-home-screen, feature/dagkompas-rebrand]
   pull_request:
     branches: [main]
 
@@ -50,6 +50,19 @@ jobs:
         run: |
           $encoded = (Get-Content "assets/brand/dagkompas-icon.jpg.b64" -Raw).Trim()
           [System.IO.File]::WriteAllBytes("assets/brand/dagkompas-icon.jpg", [Convert]::FromBase64String($encoded))
+      - name: Apply DagKompas Windows application icon
+        shell: pwsh
+        run: |
+          python -m pip install --quiet Pillow
+          @'
+          from PIL import Image
+          from pathlib import Path
+          source = Image.open("assets/brand/dagkompas-icon.jpg").convert("RGBA")
+          output = Path("windows/runner/resources/app_icon.ico")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          source.save(output, format="ICO", sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
+          print("DagKompas Windows application icon installed.")
+          '@ | python -
       - name: Silence deprecated coroutine header warning for Windows plugins
         shell: pwsh
         run: |
@@ -261,7 +274,7 @@ jobs:
           xml = manifest.read_text()
           xml, label_count = re.subn(r'android:label="[^"]+"', 'android:label="DagKompas"', xml, count=1)
           if label_count != 1:
-              xml, label_count = re.subn(r"<application\\b", '<application android:label="DagKompas"', xml, count=1)
+              xml, label_count = re.subn(r"<application\b", '<application android:label="DagKompas"', xml, count=1)
           if label_count != 1:
               raise SystemExit("Could not set the Android app label to DagKompas")
           if "android.intent.action.TTS_SERVICE" not in xml:
