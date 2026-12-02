@@ -1,4 +1,4 @@
-name: Flutter checks
+name: DagKompas checks
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: moodpress-${{ github.workflow }}-${{ github.ref }}
+  group: dagkompas-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,6 +19,18 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Prepare DagKompas image asset
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          encoded = Path("assets/brand/dagkompas-icon.jpg.b64").read_text(encoding="ascii").strip()
+          image = base64.b64decode(encoded, validate=True)
+          if image[:3] != bytes([0xFF, 0xD8, 0xFF]):
+              raise SystemExit("DagKompas image asset is not a valid JPEG file")
+          Path("assets/brand/dagkompas-icon.jpg").write_bytes(image)
+          PY
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
@@ -33,6 +45,11 @@ jobs:
           cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter create --platforms=windows .
+      - name: Prepare DagKompas image asset
+        shell: pwsh
+        run: |
+          $encoded = (Get-Content "assets/brand/dagkompas-icon.jpg.b64" -Raw).Trim()
+          [System.IO.File]::WriteAllBytes("assets/brand/dagkompas-icon.jpg", [Convert]::FromBase64String($encoded))
       - name: Silence deprecated coroutine header warning for Windows plugins
         shell: pwsh
         run: |
@@ -58,20 +75,20 @@ jobs:
           if (-not $package) {
             throw "MSIX package was not created."
           }
-          Copy-Item $package.FullName "moodpress-store.msix" -Force
+          Copy-Item $package.FullName "dagkompas-store.msix" -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: moodpress-windows-msix-store
-          path: moodpress-store.msix
+          name: dagkompas-windows-msix-store
+          path: dagkompas-store.msix
           if-no-files-found: error
       - name: Package Windows release as ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "moodpress-windows-x64.zip" -Force
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "dagkompas-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: moodpress-windows-x64-zip
-          path: moodpress-windows-x64.zip
+          name: dagkompas-windows-x64-zip
+          path: dagkompas-windows-x64.zip
           if-no-files-found: error
 
   build-android:
@@ -113,28 +130,29 @@ jobs:
               path.write_text(content)
           print("Android plugin repositories include Google and Maven Central.")
           PY
-      - name: Apply MoodPress Android launcher icon
+      - name: Apply DagKompas Android launcher icon
         shell: bash
         run: |
           python - <<'PY'
           import base64
           from pathlib import Path
 
-          encoded_icon = Path("assets/android/moodpress_launcher_foreground.png.b64").read_text(encoding="ascii").strip()
+          encoded_icon = Path("assets/brand/dagkompas-icon.jpg.b64").read_text(encoding="ascii").strip()
           icon_bytes = base64.b64decode(encoded_icon, validate=True)
-          if icon_bytes[:8] != bytes([137, 80, 78, 71, 13, 10, 26, 10]):
-              raise SystemExit("MoodPress launcher icon is not a valid PNG file")
+          if icon_bytes[:3] != bytes([0xFF, 0xD8, 0xFF]):
+              raise SystemExit("DagKompas launcher icon is not a valid JPEG file")
 
+          Path("assets/brand/dagkompas-icon.jpg").write_bytes(icon_bytes)
           resources = Path("android/app/src/main/res")
-          foreground = resources / "drawable-nodpi" / "ic_launcher_foreground.png"
+          foreground = resources / "drawable-nodpi" / "ic_launcher_foreground.jpg"
           foreground.parent.mkdir(parents=True, exist_ok=True)
           foreground.write_bytes(icon_bytes)
 
           # Fallback icons for Android versions that do not support adaptive icons.
           legacy = resources / "mipmap-xxxhdpi"
           legacy.mkdir(parents=True, exist_ok=True)
-          (legacy / "ic_launcher.png").write_bytes(icon_bytes)
-          (legacy / "ic_launcher_round.png").write_bytes(icon_bytes)
+          (legacy / "ic_launcher.jpg").write_bytes(icon_bytes)
+          (legacy / "ic_launcher_round.jpg").write_bytes(icon_bytes)
 
           # Adaptive icons are used by Android 8.0 and newer.
           adaptive = resources / "mipmap-anydpi-v26"
@@ -153,12 +171,12 @@ jobs:
           (values / "ic_launcher_background.xml").write_text(
               """<?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="ic_launcher_background">#4612CF</color>
+              <color name="ic_launcher_background">#18162D</color>
           </resources>
           """,
               encoding="utf-8",
           )
-          print("MoodPress launcher icon installed in Android resources.")
+          print("DagKompas launcher icon installed in Android resources.")
           PY
       - name: Set permanent Android application ID and configure API
         shell: bash
@@ -241,6 +259,11 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
+          xml, label_count = re.subn(r'android:label="[^"]+"', 'android:label="DagKompas"', xml, count=1)
+          if label_count != 1:
+              xml, label_count = re.subn(r"<application\\b", '<application android:label="DagKompas"', xml, count=1)
+          if label_count != 1:
+              raise SystemExit("Could not set the Android app label to DagKompas")
           if "android.intent.action.TTS_SERVICE" not in xml:
               query = """    <queries>
                   <intent>
@@ -249,7 +272,7 @@ jobs:
               </queries>
           """
               xml = xml.replace("<application", query + "    <application", 1)
-              manifest.write_text(xml)
+          manifest.write_text(xml)
           PY
       - name: Configure secure Android release signing
         env:
@@ -355,13 +378,13 @@ jobs:
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: moodpress-android-apk-signed
+          name: dagkompas-android-apk-signed
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
       - name: Build signed Android App Bundle for Google Play
         run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
-          name: moodpress-android-aab-signed
+          name: dagkompas-android-aab-signed
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
