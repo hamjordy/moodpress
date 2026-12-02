@@ -3450,7 +3450,7 @@ class MoodPressSplashScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 9),
                   const Text(
-                    'Rust en overzicht in je dag.',
+                    'Overzicht in je dag. Grip op je eigen ritme.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _muted,
@@ -3503,21 +3503,14 @@ class MoodPressWelcomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D), Color(0xFFE98272)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(26),
-                          boxShadow: [
-                            BoxShadow(color: _brand.withValues(alpha: 0.22), blurRadius: 24, offset: Offset(0, 10)),
-                          ],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Image.asset(
+                          'assets/brand/dagkompas-icon.jpg',
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
                         ),
-                        child: const Icon(Icons.spa_rounded, color: Colors.white, size: 40),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -3557,7 +3550,7 @@ class MoodPressWelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     const Text(
-                      'Je gegevens blijven op dit apparaat. MoodPress gebruikt geen account of cloud.',
+                      'Je gegevens blijven op dit apparaat. DagKompas gebruikt geen account of cloud.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
                     ),
@@ -4278,7 +4271,7 @@ class PageFrame extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'MOODPRESS  /  JOUW PERSOONLIJKE RUIMTE',
+                              'DAGKOMPAS  /  JOUW PERSOONLIJKE RUIMTE',
                               style: TextStyle(
                                 color: _brand,
                                 fontSize: 10,
@@ -9056,7 +9049,7 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
             children: [
               Text(
                 widget.confirm
-                    ? 'Kies een wachtwoord dat je kunt onthouden. Je hebt dit nodig om de back-up later te openen. MoodPress kan het niet voor je terughalen.'
+                    ? 'Kies een wachtwoord dat je kunt onthouden. Je hebt dit nodig om de back-up later te openen. DagKompas kan het niet voor je terughalen.'
                     : 'Vul het wachtwoord in dat je hebt gebruikt toen je deze back-up maakte.',
               ),
               const SizedBox(height: 14),
@@ -10742,7 +10735,7 @@ class SettingsPage extends StatelessWidget {
                   Expanded(child: Text('Herinneringen', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700))),
                 ]),
                 const SizedBox(height: 5),
-                const Text('Krijg rustige herinneringen 15 en 5 minuten vooraf en op het geplande tijdstip. Op Android kunnen meldingen ook verschijnen als MoodPress gesloten is.', style: TextStyle(color: _muted)),
+                const Text('Krijg rustige herinneringen 15 en 5 minuten vooraf en op het geplande tijdstip. Op Android kunnen meldingen ook verschijnen als DagKompas gesloten is.', style: TextStyle(color: _muted)),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Herinneringen aanzetten'),
@@ -10781,7 +10774,7 @@ class SettingsPage extends StatelessWidget {
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Je dagplannen, dagindelingen, weekritme, prikkelmetingen, dagboeknotities, rustplan, steunplan en instellingen worden op dit apparaat bewaard. MoodPress gebruikt geen account of cloud.',
+                  'Je dagplannen, dagindelingen, weekritme, prikkelmetingen, dagboeknotities, rustplan, steunplan en instellingen worden op dit apparaat bewaard. DagKompas gebruikt geen account of cloud.',
                   style: TextStyle(color: _muted, height: 1.45),
                 ),
                 const SizedBox(height: 8),
@@ -10924,7 +10917,7 @@ class SettingsPage extends StatelessWidget {
                       builder: (dialogContext) => AlertDialog(
                         title: const Text('Alle gegevens verwijderen?'),
                         content: const Text(
-                          'Dit verwijdert je MoodPress-gegevens en activiteitfoto’s van dit apparaat. Dit kan niet ongedaan worden gemaakt. Een losse back-up die je eerder hebt opgeslagen, blijft bestaan. Weet je het zeker?',
+                          'Dit verwijdert je DagKompas-gegevens en activiteitfoto’s van dit apparaat. Dit kan niet ongedaan worden gemaakt. Een losse back-up die je eerder hebt opgeslagen, blijft bestaan. Weet je het zeker?',
                         ),
                         actions: [
                           TextButton(
@@ -11170,7 +11163,7 @@ class SmallDisclaimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Text(
-        'MoodPress helpt bij dagstructuur en overzicht. De app stelt geen diagnose en vervangt geen professionele zorg.',
+        'DagKompas helpt bij dagstructuur en overzicht. De app stelt geen diagnose en vervangt geen professionele zorg.',
         style: TextStyle(color: _muted, fontSize: 11, height: 1.45),
       );
 }
