@@ -85,7 +85,7 @@ Future<Uint8List> encryptMoodPressBackup(
     ...utf8.encode(jsonEncode(envelope)),
   ];
   if (fileBytes.length > _maxBackupFileBytes) {
-    throw FormatException('De back-up is groter dan MoodPress veilig kan verwerken.');
+    throw FormatException('De back-up is groter dan DagKompas veilig kan verwerken.');
   }
   return Uint8List.fromList(fileBytes);
 }
@@ -96,7 +96,7 @@ Future<Map<String, dynamic>> decryptMoodPressBackup(
 ) async {
   if (fileBytes.length > _maxBackupFileBytes ||
       fileBytes.length <= utf8.encode(_backupHeader).length) {
-    throw FormatException('Dit is geen geldig MoodPress-back-upbestand.');
+    throw FormatException('Dit is geen geldig DagKompas-back-upbestand.');
   }
   if (password.trim().length < 8) {
     throw ArgumentError('Vul het wachtwoord van je back-up in.');
@@ -105,7 +105,7 @@ Future<Map<String, dynamic>> decryptMoodPressBackup(
   final headerBytes = utf8.encode(_backupHeader);
   for (var index = 0; index < headerBytes.length; index++) {
     if (fileBytes[index] != headerBytes[index]) {
-      throw FormatException('Dit is geen geldig MoodPress-back-upbestand.');
+      throw FormatException('Dit is geen geldig DagKompas-back-upbestand.');
     }
   }
 
@@ -1662,7 +1662,7 @@ class MoodPressNotificationService {
             };
       await _plugin.zonedSchedule(
         id: entry.id,
-        title: 'MoodPress',
+        title: 'DagKompas',
         body: body,
         scheduledDate: tz.TZDateTime.from(entry.scheduledAt, tz.local),
         notificationDetails: const NotificationDetails(
@@ -3280,7 +3280,7 @@ class MoodPressApp extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) => MaterialApp(
-        title: 'MoodPress',
+        title: 'DagKompas',
         debugShowCheckedModeBanner: false,
         builder: (context, child) {
           final systemScale = MediaQuery.textScalerOf(context).scale(1.0);
@@ -3428,26 +3428,18 @@ class MoodPressSplashScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 92,
-                    height: 92,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_brandBright, _brandDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: const Icon(
-                      Icons.calendar_month_rounded,
-                      size: 48,
-                      color: Colors.white,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: Image.asset(
+                      'assets/brand/dagkompas-icon.png',
+                      width: 112,
+                      height: 112,
+                      fit: BoxFit.cover,
                     ),
                   ),
                   const SizedBox(height: 26),
                   const Text(
-                    'MoodPress',
+                    'DagKompas',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _ink,
@@ -3458,7 +3450,7 @@ class MoodPressSplashScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 9),
                   const Text(
-                    'Rust en overzicht in je dag.',
+                    'Overzicht in je dag. Grip op je eigen ritme.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _muted,
@@ -3511,26 +3503,19 @@ class MoodPressWelcomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Center(
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [_brand, Color(0xFF7651C8), Color(0xFFD65B9D), Color(0xFFE98272)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(26),
-                          boxShadow: [
-                            BoxShadow(color: _brand.withValues(alpha: 0.22), blurRadius: 24, offset: Offset(0, 10)),
-                          ],
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Image.asset(
+                          'assets/brand/dagkompas-icon.png',
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
                         ),
-                        child: const Icon(Icons.spa_rounded, color: Colors.white, size: 40),
                       ),
                     ),
                     const SizedBox(height: 24),
                     const Text(
-                      'Welkom bij MoodPress',
+                      'Welkom bij DagKompas',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _ink,
@@ -3565,7 +3550,7 @@ class MoodPressWelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     const Text(
-                      'Je gegevens blijven op dit apparaat. MoodPress gebruikt geen account of cloud.',
+                      'Je gegevens blijven op dit apparaat. DagKompas gebruikt geen account of cloud.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
                     ),
@@ -3790,7 +3775,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'JOUW MOODPRESS',
+                            'JOUW DAGKOMPAS',
                             style: TextStyle(
                               color: _brand,
                               fontSize: 10,
@@ -3800,7 +3785,7 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Meer in MoodPress',
+                            'Meer in DagKompas',
                             style: TextStyle(
                               color: _ink,
                               fontSize: 18,
@@ -4198,29 +4183,17 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [_brandDark, _brandBright, _brandPink, _accentCoral],
-              stops: [0, 0.38, 0.76, 1],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(15),
-            boxShadow: [
-              BoxShadow(
-                color: _brand.withValues(alpha: 0.20),
-                blurRadius: 18,
-                offset: const Offset(0, 7),
-              ),
-            ],
+        ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: Image.asset(
+            'assets/brand/dagkompas-icon.png',
+            width: 38,
+            height: 38,
+            fit: BoxFit.cover,
           ),
-          child: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 24),
         ),
         const SizedBox(width: 11),
-        const Text('moodpress', style: TextStyle(color: _ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+        const Text('DagKompas', style: TextStyle(color: _ink, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
       ]);
 }
 
@@ -4298,7 +4271,7 @@ class PageFrame extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'MOODPRESS  /  JOUW PERSOONLIJKE RUIMTE',
+                              'DAGKOMPAS  /  JOUW PERSOONLIJKE RUIMTE',
                               style: TextStyle(
                                 color: _brand,
                                 fontSize: 10,
@@ -6573,7 +6546,7 @@ class _PlanningPageState extends State<PlanningPage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Weekritme toepassen?'),
         content: Text(
-          'MoodPress vult ' + count.toString() +
+          'DagKompas vult ' + count.toString() +
               (count == 1 ? ' lege dag' : ' lege dagen') +
               ' met de vaste indeling. Bestaande dagplannen blijven ongewijzigd.',
         ),
@@ -7503,7 +7476,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
                       ),
                       if (repeatUntil == null)
                         const Text(
-                          'Geen einddatum gekozen: MoodPress plant deze afspraak voor de komende vijf jaar.',
+                          'Geen einddatum gekozen: DagKompas plant deze afspraak voor de komende vijf jaar.',
                           style: TextStyle(color: _muted, fontSize: 12, height: 1.4),
                         ),
                       if (repeat == 'weekly' && repeatWeekdays.isEmpty)
@@ -8037,7 +8010,7 @@ class _CalmPageState extends State<CalmPage> {
       );
       final saved = await FilePicker.saveFile(
         dialogTitle: 'Bewaar je prikkelgeschiedenis',
-        fileName: 'moodpress-prikkelgeschiedenis.csv',
+        fileName: 'dagkompas-prikkelgeschiedenis.csv',
         mimeType: 'text/csv',
         type: FileType.custom,
         allowedExtensions: ['csv'],
@@ -8766,7 +8739,7 @@ class SupportPage extends StatelessWidget {
         content: const Text(
           'Gebruik 112 alleen bij direct gevaar of een spoedsituatie. '
           'Na bevestigen opent de telefoon-app met 112. Controleer het nummer '
-          'en start de oproep daar. MoodPress is geen alarmcentrale.',
+          'en start de oproep daar. DagKompas is geen alarmcentrale.',
         ),
         actions: [
           TextButton(
@@ -9076,7 +9049,7 @@ class _BackupPasswordDialogState extends State<_BackupPasswordDialog> {
             children: [
               Text(
                 widget.confirm
-                    ? 'Kies een wachtwoord dat je kunt onthouden. Je hebt dit nodig om de back-up later te openen. MoodPress kan het niet voor je terughalen.'
+                    ? 'Kies een wachtwoord dat je kunt onthouden. Je hebt dit nodig om de back-up later te openen. DagKompas kan het niet voor je terughalen.'
                     : 'Vul het wachtwoord in dat je hebt gebruikt toen je deze back-up maakte.',
               ),
               const SizedBox(height: 14),
@@ -9145,8 +9118,8 @@ Future<void> _exportMoodPressBackup(
   try {
     final bytes = await controller.createBackupBytes(password);
     final saved = await FilePicker.saveFile(
-      dialogTitle: 'Bewaar je MoodPress-back-up',
-      fileName: 'moodpress-back-up.mpb',
+      dialogTitle: 'Bewaar je DagKompas-back-up',
+      fileName: 'dagkompas-back-up.mpb',
       mimeType: 'application/octet-stream',
       type: FileType.custom,
       allowedExtensions: ['mpb'],
@@ -9208,7 +9181,7 @@ Future<void> _importMoodPressBackup(
     await controller.restoreBackupBytes(bytes, password);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Je MoodPress-back-up is teruggezet.')),
+      const SnackBar(content: Text('Je DagKompas-back-up is teruggezet.')),
     );
   } catch (error) {
     if (!context.mounted) return;
@@ -10636,7 +10609,7 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PageFrame(
         title: 'Instellingen',
-        subtitle: 'Pas MoodPress aan op wat prettig werkt voor jou.',
+        subtitle: 'Pas DagKompas aan op wat prettig werkt voor jou.',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: double.infinity,
@@ -10654,7 +10627,7 @@ class SettingsPage extends StatelessWidget {
               children: [
                 Icon(Icons.tune_rounded, color: Colors.white, size: 28),
                 SizedBox(height: 14),
-                Text('JOUW MOODPRESS', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+                Text('JOUW DAGKOMPAS', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
                 SizedBox(height: 5),
                 Text('Instellingen die bij jou passen', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.15)),
                 SizedBox(height: 7),
@@ -10680,7 +10653,7 @@ class SettingsPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Maak MoodPress eigen', style: TextStyle(
+                      Text('Maak DagKompas eigen', style: TextStyle(
                         color: _ink, fontWeight: FontWeight.w800, fontSize: 15,
                       )),
                       SizedBox(height: 4),
@@ -10762,7 +10735,7 @@ class SettingsPage extends StatelessWidget {
                   Expanded(child: Text('Herinneringen', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700))),
                 ]),
                 const SizedBox(height: 5),
-                const Text('Krijg rustige herinneringen 15 en 5 minuten vooraf en op het geplande tijdstip. Op Android kunnen meldingen ook verschijnen als MoodPress gesloten is.', style: TextStyle(color: _muted)),
+                const Text('Krijg rustige herinneringen 15 en 5 minuten vooraf en op het geplande tijdstip. Op Android kunnen meldingen ook verschijnen als DagKompas gesloten is.', style: TextStyle(color: _muted)),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Herinneringen aanzetten'),
@@ -10801,7 +10774,7 @@ class SettingsPage extends StatelessWidget {
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'Je dagplannen, dagindelingen, weekritme, prikkelmetingen, dagboeknotities, rustplan, steunplan en instellingen worden op dit apparaat bewaard. MoodPress gebruikt geen account of cloud.',
+                  'Je dagplannen, dagindelingen, weekritme, prikkelmetingen, dagboeknotities, rustplan, steunplan en instellingen worden op dit apparaat bewaard. DagKompas gebruikt geen account of cloud.',
                   style: TextStyle(color: _muted, height: 1.45),
                 ),
                 const SizedBox(height: 8),
@@ -10811,7 +10784,7 @@ class SettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'MoodPress is een prototype. Gebruik voor testdoeleinden alleen fictieve gegevens en deel je apparaat alleen met mensen die deze informatie mogen zien.',
+                  'DagKompas is een ondersteunend hulpmiddel. Gebruik voor testdoeleinden alleen fictieve gegevens en deel je apparaat alleen met mensen die deze informatie mogen zien.',
                   style: TextStyle(color: _muted, height: 1.45),
                 ),
               ]),
@@ -10825,16 +10798,16 @@ class SettingsPage extends StatelessWidget {
                 const Row(children: [
                   Icon(Icons.info_outline_rounded, color: _brand),
                   SizedBox(width: 10),
-                  Expanded(child: Text('Waar MoodPress niet voor is', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('Waar DagKompas niet voor is', style: TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w700))),
                 ]),
                 const SizedBox(height: 8),
                 const Text(
-                  'MoodPress helpt bij dagstructuur. Het stelt geen diagnose en vervangt geen behandeling, begeleider of professionele hulp.',
+                  'DagKompas helpt bij dagstructuur. Het stelt geen diagnose en vervangt geen behandeling, begeleider of professionele hulp.',
                   style: TextStyle(color: _muted, height: 1.45),
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'MoodPress is geen crisisdienst. Als je direct gevaar loopt, bel 112. Neem bij behoefte aan hulp contact op met iemand die je vertrouwt of met je hulpverlener.',
+                  'DagKompas is geen crisisdienst. Als je direct gevaar loopt, bel 112. Neem bij behoefte aan hulp contact op met iemand die je vertrouwt of met je hulpverlener.',
                   style: TextStyle(color: _muted, height: 1.45),
                 ),
               ]),
@@ -10944,7 +10917,7 @@ class SettingsPage extends StatelessWidget {
                       builder: (dialogContext) => AlertDialog(
                         title: const Text('Alle gegevens verwijderen?'),
                         content: const Text(
-                          'Dit verwijdert je MoodPress-gegevens en activiteitfoto’s van dit apparaat. Dit kan niet ongedaan worden gemaakt. Een losse back-up die je eerder hebt opgeslagen, blijft bestaan. Weet je het zeker?',
+                          'Dit verwijdert je DagKompas-gegevens en activiteitfoto’s van dit apparaat. Dit kan niet ongedaan worden gemaakt. Een losse back-up die je eerder hebt opgeslagen, blijft bestaan. Weet je het zeker?',
                         ),
                         actions: [
                           TextButton(
@@ -10963,7 +10936,7 @@ class SettingsPage extends StatelessWidget {
                       await controller.deleteAllLocalData();
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Je lokale MoodPress-gegevens zijn verwijderd.')),
+                        const SnackBar(content: Text('Je lokale DagKompas-gegevens zijn verwijderd.')),
                       );
                     } catch (_) {
                       if (!context.mounted) return;
@@ -11190,7 +11163,7 @@ class SmallDisclaimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Text(
-        'MoodPress helpt bij dagstructuur en overzicht. De app stelt geen diagnose en vervangt geen professionele zorg.',
+        'DagKompas helpt bij dagstructuur en overzicht. De app stelt geen diagnose en vervangt geen professionele zorg.',
         style: TextStyle(color: _muted, fontSize: 11, height: 1.45),
       );
 }
@@ -11452,7 +11425,7 @@ class _MedicatiePageState extends State<MedicatiePage> {
                   if (endDate != null)
                     TextButton(onPressed: () => update(() => endDate = null), child: const Text('Einddatum wissen')),
                   const SizedBox(height: 8),
-                  const Text('MoodPress herinnert je op de ingestelde tijden. Volg altijd je eigen medicatieafspraken; de app geeft geen doseeradvies.',
+                  const Text('DagKompas herinnert je op de ingestelde tijden. Volg altijd je eigen medicatieafspraken; de app geeft geen doseeradvies.',
                     style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
                 ],
               ),
