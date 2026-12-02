@@ -3747,10 +3747,15 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
       backgroundColor: Colors.white,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.82,
+          ),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
@@ -3835,7 +3840,9 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
                     onTap: () => Navigator.of(sheetContext).pop(index),
                   ),
                 ),
-            ],
+              ],
+              ),
+            ),
           ),
         ),
       ),
@@ -11374,10 +11381,14 @@ class _MedicatiePageState extends State<MedicatiePage> {
                       child: const Icon(Icons.medication_outlined, color: _brand),
                     ),
                     title: Text(item.naam, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(
-                      '${item.tijd} · ${item.weekdagen.map((d) => _weekdayLabels[d - 1]).join(', ')}'
-                      '${item.instructie.isEmpty ? '' : '\n' + item.instructie}'
-                      '${item.eindDatum == null ? '' : '\nTot en met ${_dateLabel(item.eindDatum!)}'}',
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${item.tijd} · ${item.weekdagen.map((d) => _weekdayLabels[d - 1]).join(', ')}'),
+                        if (item.instructie.isNotEmpty) Text(item.instructie),
+                        if (item.eindDatum != null) Text('Tot en met ${_dateLabel(item.eindDatum!)}'),
+                      ],
                     ),
                     isThreeLine: item.instructie.isNotEmpty || item.eindDatum != null,
                     trailing: PopupMenuButton<String>(
