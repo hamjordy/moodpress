@@ -1,7 +1,7 @@
 name: moodpress
-description: Een rustige, persoonlijke dagstructuur-app voor meer overzicht en houvast.
+description: DagKompas - overzicht in je dag en grip op je eigen ritme.
 publish_to: 'none'
-version: 0.15.37+55
+version: 0.15.38+56
 
 environment:
   sdk: '>=3.8.0 <4.0.0'
@@ -26,14 +26,16 @@ dev_dependencies:
   msix: ^3.18.0
 
 msix_config:
-  display_name: MoodPress
+  display_name: DagKompas
   publisher_display_name: hamjordy
   identity_name: hamjordy.MoodPress
   publisher: "CN=36577445-3505-488A-A526-EB882DDF7D63"
-  msix_version: 0.15.37.0
+  msix_version: 0.15.38.0
   store: true
   sign_msix: false
   install_certificate: false
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/brand/dagkompas-icon.jpg
