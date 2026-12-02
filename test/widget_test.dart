@@ -490,7 +490,7 @@ void main() {
     await tester.pumpWidget(MoodPressApp(controller: controller));
 
     expect(find.text('DagKompas'), findsOneWidget);
-    expect(find.text('Rust en overzicht in je dag.'), findsOneWidget);
+    expect(find.text('Overzicht in je dag. Grip op je eigen ritme.'), findsOneWidget);
     expect(find.text('Je omgeving wordt klaargemaakt…'), findsOneWidget);
     expect(find.byType(MoodPressSplashScreen), findsOneWidget);
 
