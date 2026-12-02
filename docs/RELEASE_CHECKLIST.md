@@ -32,6 +32,8 @@ Deze checklist beschrijft wanneer een versie als releaseklaar mag worden aangeme
 - [ ] Dagboek en rustplan toevoegen, aanpassen, verwijderen en na herstart terugvinden.
 - [ ] Voorlezen, tekstgrootte, terugnavigatie en TalkBack controleren.
 - [ ] Back-up maken, verwijderen/terugzetten en testen met een verkeerd wachtwoord.
+- [ ] SOS-knop testen: bevestigingsdialoog verschijnt, annuleren belt niet, bevestigen opent de telefoon-app met 112 (alleen op een echt toestel; nooit als automatische oproep).
+- [ ] Vertrouwd contact bellen en foutafhandeling testen.
 - [ ] Controleren dat gegevens lokaal blijven en dat de app bruikbaar blijft zonder internet.
 
 ## 4. Windows — praktijktest
@@ -39,6 +41,7 @@ Deze checklist beschrijft wanneer een versie als releaseklaar mag worden aangeme
 - [ ] De volledige Windows Release-map op een schone Windows 10/11-pc uitpakken en starten.
 - [ ] Controleren of ontbrekende runtimecomponenten of installatievereisten duidelijk zijn.
 - [ ] Alle hoofdonderdelen met muis en toetsenbord bedienen.
+- [ ] SOS-knop toont de waarschuwing en meldt duidelijk dat bellen op een Windows-pc mogelijk niet beschikbaar is.
 - [ ] Ctrl+1 tot en met Ctrl+7 testen, inclusief numeriek toetsenblok.
 - [ ] Schaal 100%, 125%, 150% en 200% en grotere tekst controleren.
 - [ ] Voorlezen, schermlezer, vensters en dialoogvensters controleren.
