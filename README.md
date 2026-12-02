@@ -55,6 +55,8 @@ Installeer de Flutter SDK en Android- of Windows-buildvereisten. Genereer daarna
 
 ```bash
 flutter create --platforms=android,windows .
+python -m pip install --quiet Pillow
+python tool/generate_brand_assets.py
 flutter pub get
 flutter run -d windows
 ```
@@ -73,7 +75,7 @@ Voor Windows:
 flutter build windows --release
 ```
 
-De platformmappen `android/` en `windows/` worden door `flutter create` gegenereerd met de lokaal geïnstalleerde Flutter SDK. GitHub Actions voert analyse, tests en platformbuilds uit.
+De platformmappen `android/` en `windows/` worden door `flutter create` gegenereerd met de lokaal geïnstalleerde Flutter SDK. Het script `tool/generate_brand_assets.py` maakt daarna het DagKompas-pictogram voor de app en Windows. GitHub Actions voert deze stap automatisch uit, gevolgd door analyse, tests en platformbuilds.
 
 ## Privacy en veiligheid
 
@@ -83,4 +85,4 @@ Gebruik geen herleidbare cliëntgegevens in ontwikkel- of testomgevingen. Voor e
 
 ## Ontwikkelstatus
 
-**Huidige ontwikkelversie: 0.15.37+55.** De automatische Flutter-controles voor code-analyse, tests en Android- en Windows-builds zijn geslaagd. De volgende stap is handmatig testen op echte Android- en Windows-apparaten, inclusief toegankelijkheid, gegevensbehoud en back-up/herstel. Deze praktijktests en doelgroepbeoordeling zijn nog niet afgerond. Zie [het productplan](docs/PRODUCT_PLAN.md) en het [toegankelijkheidstestplan](docs/TESTPLAN_TOEGANKELIJKHEID.md).
+**Huidige ontwikkelversie: 0.15.38+56.** De automatische Flutter-controles voor code-analyse, tests en Android- en Windows-builds zijn geslaagd. De volgende stap is handmatig testen op echte Android- en Windows-apparaten, inclusief toegankelijkheid, gegevensbehoud en back-up/herstel. Deze praktijktests en doelgroepbeoordeling zijn nog niet afgerond. Zie [het productplan](docs/PRODUCT_PLAN.md) en het [toegankelijkheidstestplan](docs/TESTPLAN_TOEGANKELIJKHEID.md).
