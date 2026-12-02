@@ -3431,7 +3431,7 @@ class MoodPressSplashScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(28),
                     child: Image.asset(
-                      'assets/brand/dagkompas-icon.jpg',
+                      'assets/brand/dagkompas-icon.png',
                       width: 112,
                       height: 112,
                       fit: BoxFit.cover,
@@ -3506,7 +3506,7 @@ class MoodPressWelcomeScreen extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(22),
                         child: Image.asset(
-                          'assets/brand/dagkompas-icon.jpg',
+                          'assets/brand/dagkompas-icon.png',
                           width: 76,
                           height: 76,
                           fit: BoxFit.cover,
@@ -4186,7 +4186,7 @@ class BrandMark extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(11),
           child: Image.asset(
-            'assets/brand/dagkompas-icon.jpg',
+            'assets/brand/dagkompas-icon.png',
             width: 38,
             height: 38,
             fit: BoxFit.cover,
