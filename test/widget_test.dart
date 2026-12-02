@@ -2740,7 +2740,17 @@ void main() {
     expect(find.text('Telefoonnummer contactpersoon'), findsOneWidget);
     expect(find.text('0612345678'), findsOneWidget);
     expect(find.text('Bel mijn contactpersoon'), findsOneWidget);
+    expect(find.text('Noodoproep – 112'), findsOneWidget);
     expect(find.text('Rustknop'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Noodoproep – 112'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Noodoproep – 112'));
+    await tester.pumpAndSettle();
+    expect(find.text('Noodoproep naar 112?'), findsOneWidget);
+    await tester.tap(find.text('Annuleren'));
+    await tester.pumpAndSettle();
+    expect(find.text('Noodoproep naar 112?'), findsNothing);
 
     await tester.ensureVisible(find.text('Rustknop'));
     await tester.pumpAndSettle();
