@@ -112,16 +112,16 @@ jobs:
                   raise SystemExit("Could not find Android application plugin declaration.")
               content = content.replace(
                   android_plugin,
-                  android_plugin + "\\n" + kotlin_plugin,
+                  android_plugin + "\n" + kotlin_plugin,
                   1,
               )
 
           content, count = re.subn(
-              r"(?m)^(\\s*targetSdk\\s*=\\s*)flutter\\.targetSdkVersion\\s*$",
-              r"\\g<1>36",
+              r"(?m)^(\s*targetSdk\s*=\s*)flutter\.targetSdkVersion\s*$",
+              r"\g<1>36",
               content,
           )
-          if count == 0 and not re.search(r"(?m)^\\s*targetSdk\\s*=\\s*36\\s*$", content):
+          if count == 0 and not re.search(r"(?m)^\s*targetSdk\s*=\s*36\s*$", content):
               raise SystemExit("Could not set targetSdk to Android 16 (API 36).")
           path.write_text(content, encoding="utf-8")
           print("Kotlin Gradle plugin applied; targetSdk is Android 16 (API 36).")
