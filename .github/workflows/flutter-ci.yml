@@ -93,6 +93,39 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android .
+      - name: Configure Android 16 target and Kotlin Gradle plugin
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/build.gradle.kts")
+          if not path.exists():
+              raise SystemExit("Generated Android Gradle Kotlin file is missing.")
+          content = path.read_text(encoding="utf-8")
+
+          android_plugin = '    id("com.android.application")'
+          kotlin_plugin = '    id("org.jetbrains.kotlin.android")'
+          if kotlin_plugin not in content:
+              if android_plugin not in content:
+                  raise SystemExit("Could not find Android application plugin declaration.")
+              content = content.replace(
+                  android_plugin,
+                  android_plugin + "\\n" + kotlin_plugin,
+                  1,
+              )
+
+          content, count = re.subn(
+              r"(?m)^(\\s*targetSdk\\s*=\\s*)flutter\\.targetSdkVersion\\s*$",
+              r"\\g<1>36",
+              content,
+          )
+          if count == 0 and not re.search(r"(?m)^\\s*targetSdk\\s*=\\s*36\\s*$", content):
+              raise SystemExit("Could not set targetSdk to Android 16 (API 36).")
+          path.write_text(content, encoding="utf-8")
+          print("Kotlin Gradle plugin applied; targetSdk is Android 16 (API 36).")
+          PY
       - name: Ensure Android plugin repositories include Google and Maven Central
         shell: bash
         run: |
