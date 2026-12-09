@@ -9144,8 +9144,6 @@ Future<void> _exportMoodPressBackup(
       dialogTitle: 'Bewaar je DagKompas-back-up',
       fileName: 'dagkompas-back-up.mpb',
       mimeType: 'application/octet-stream',
-      type: FileType.custom,
-      allowedExtensions: ['mpb'],
       bytes: bytes,
     );
     if (!context.mounted || saved == null) return;
@@ -9166,8 +9164,6 @@ Future<void> _importMoodPressBackup(
 ) async {
   try {
     final picked = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['mpb'],
     );
     if (picked == null || !context.mounted) return;
     final length = await picked.length();
@@ -10599,7 +10595,7 @@ class _RustplanEditorDialogState extends State<RustplanEditorDialog> {
             DropdownButtonFormField<String>(
               initialValue: _category,
               decoration: const InputDecoration(labelText: 'Soort rustactiviteit'),
-              items: _categories.map((category) => DropdownMenuItem(initialValue: category, child: Text(category))).toList(),
+              items: _categories.map((category) => DropdownMenuItem(value: category, child: Text(category))).toList(),
               onChanged: (value) { if (value != null) setState(() => _category = value); },
             ),
             const SizedBox(height: 14),
