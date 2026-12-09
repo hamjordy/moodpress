@@ -8233,6 +8233,7 @@ class _CalmPageState extends State<CalmPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
+          key: ValueKey(_prikkelFilterNiveau),
           initialValue: _prikkelFilterNiveau,
           isExpanded: true,
           decoration: const InputDecoration(
@@ -8264,6 +8265,7 @@ class _CalmPageState extends State<CalmPage> {
           ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
+          key: ValueKey(_prikkelFilterPeriode),
           initialValue: _prikkelFilterPeriode,
           isExpanded: true,
           decoration: const InputDecoration(
