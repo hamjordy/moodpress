@@ -71,7 +71,7 @@ jobs:
             throw "MSIX package was not created."
           }
           Copy-Item $package.FullName "dagkompas-store.msix" -Force
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: dagkompas-windows-msix-store
           path: dagkompas-store.msix
@@ -80,7 +80,7 @@ jobs:
         shell: pwsh
         run: |
           Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "dagkompas-windows-x64.zip" -Force
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: dagkompas-windows-x64-zip
           path: dagkompas-windows-x64.zip
@@ -406,14 +406,14 @@ jobs:
           PY
       - run: flutter pub get
       - run: flutter build apk --release
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: dagkompas-android-apk-signed
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
       - name: Build signed Android App Bundle for Google Play
         run: flutter build appbundle --release
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: dagkompas-android-aab-signed
           path: build/app/outputs/bundle/release/app-release.aab
