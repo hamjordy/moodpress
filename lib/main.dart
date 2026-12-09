@@ -6381,7 +6381,11 @@ class _PlanningPageState extends State<PlanningPage> {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: items.length,
-            onReorder: widget.controller.reorderActivities,
+            onReorderItem: (oldIndex, newIndex) =>
+                widget.controller.reorderActivities(
+                  oldIndex,
+                  oldIndex < newIndex ? newIndex + 1 : newIndex,
+                ),
             itemBuilder: (context, index) {
               final item = items[index];
               return Padding(
@@ -7349,7 +7353,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
                 const Text('Pictogram', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
-                  value: symbol,
+                  initialValue: symbol,
                   decoration: const InputDecoration(labelText: 'Kies een herkenbaar plaatje'),
                   items: const [
                     DropdownMenuItem(value: '📌', child: Text('📌  Algemeen')),
@@ -7436,7 +7440,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
                       ),
                     ),
                     DropdownButtonFormField<String>(
-                      value: repeat,
+                      initialValue: repeat,
                       decoration: const InputDecoration(labelText: 'Herhaling'),
                       items: const [
                         DropdownMenuItem(value: 'none', child: Text('Niet herhalen')),
@@ -7740,7 +7744,7 @@ class _CalmPageState extends State<CalmPage> {
                 const Text('Hoeveel prikkels had je?'),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
-                  value: selectedLevel,
+                  initialValue: selectedLevel,
                   items: const [
                     DropdownMenuItem(value: 1, child: Text('1 · Helemaal rustig')),
                     DropdownMenuItem(value: 2, child: Text('2 · Een beetje prikkels')),
@@ -8033,8 +8037,6 @@ class _CalmPageState extends State<CalmPage> {
         dialogTitle: 'Bewaar je prikkelgeschiedenis',
         fileName: 'dagkompas-prikkelgeschiedenis.csv',
         mimeType: 'text/csv',
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
         bytes: bytes,
       );
       if (!mounted || saved == null) return;
@@ -8231,7 +8233,7 @@ class _CalmPageState extends State<CalmPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
-          value: _prikkelFilterNiveau,
+          initialValue: _prikkelFilterNiveau,
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Prikkelniveau',
@@ -8262,7 +8264,7 @@ class _CalmPageState extends State<CalmPage> {
           ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
-          value: _prikkelFilterPeriode,
+          initialValue: _prikkelFilterPeriode,
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Periode',
@@ -9585,7 +9587,7 @@ class _HuishoudenPageState extends State<HuishoudenPage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: ruimte,
+                initialValue: ruimte,
                 decoration: const InputDecoration(labelText: 'Waar?'),
                 items: _ruimtes.map((item) => DropdownMenuItem(
                   value: item, child: Text(item),
@@ -10595,9 +10597,9 @@ class _RustplanEditorDialogState extends State<RustplanEditorDialog> {
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
-              value: _category,
+              initialValue: _category,
               decoration: const InputDecoration(labelText: 'Soort rustactiviteit'),
-              items: _categories.map((category) => DropdownMenuItem(value: category, child: Text(category))).toList(),
+              items: _categories.map((category) => DropdownMenuItem(initialValue: category, child: Text(category))).toList(),
               onChanged: (value) { if (value != null) setState(() => _category = value); },
             ),
             const SizedBox(height: 14),
@@ -11596,7 +11598,7 @@ class _BudgetplannerPageState extends State<BudgetplannerPage> {
         title: Text(existing == null ? 'Boeking toevoegen' : 'Boeking aanpassen'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
-            value: type,
+            initialValue: type,
             decoration: const InputDecoration(labelText: 'Soort'),
             items: const [
               DropdownMenuItem(value: 'uitgave', child: Text('Uitgave')),
@@ -11607,7 +11609,7 @@ class _BudgetplannerPageState extends State<BudgetplannerPage> {
           TextField(controller: description, decoration: const InputDecoration(labelText: 'Omschrijving')),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Bedrag in euro')),
           DropdownButtonFormField<String>(
-            value: category,
+            initialValue: category,
             decoration: const InputDecoration(labelText: 'Categorie'),
             items: const ['Wonen', 'Boodschappen', 'Vervoer', 'Gezondheid', 'Vrije tijd', 'Inkomen', 'Overig']
                 .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
