@@ -4233,7 +4233,6 @@ class PageFrame extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
         child: SingleChildScrollView(
-          primary: false,
           padding: EdgeInsets.fromLTRB(
             compact ? 16 : 26,
             compact ? 18 : 26,
@@ -8234,7 +8233,7 @@ class _CalmPageState extends State<CalmPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
-          key: ValueKey(_prikkelFilterNiveau),
+          key: ValueKey('prikkel-filter-level-$_prikkelFilterNiveau'),
           initialValue: _prikkelFilterNiveau,
           isExpanded: true,
           decoration: const InputDecoration(
@@ -8266,7 +8265,7 @@ class _CalmPageState extends State<CalmPage> {
           ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
-          key: ValueKey(_prikkelFilterPeriode),
+          key: ValueKey('prikkel-filter-period-$_prikkelFilterPeriode'),
           initialValue: _prikkelFilterPeriode,
           isExpanded: true,
           decoration: const InputDecoration(
