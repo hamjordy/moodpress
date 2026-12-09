@@ -14,10 +14,11 @@ jobs:
   analyze-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.2'
           cache: true
       - name: Generate DagKompas image asset
         shell: bash
@@ -31,10 +32,11 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.2'
           cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter create --platforms=windows .
@@ -69,7 +71,7 @@ jobs:
             throw "MSIX package was not created."
           }
           Copy-Item $package.FullName "dagkompas-store.msix" -Force
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: dagkompas-windows-msix-store
           path: dagkompas-store.msix
@@ -78,7 +80,7 @@ jobs:
         shell: pwsh
         run: |
           Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "dagkompas-windows-x64.zip" -Force
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: dagkompas-windows-x64-zip
           path: dagkompas-windows-x64.zip
@@ -87,10 +89,11 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.2'
           cache: true
       - run: flutter create --platforms=android .
       - name: Configure Android 16 target and Kotlin Gradle plugin
@@ -403,14 +406,14 @@ jobs:
           PY
       - run: flutter pub get
       - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: dagkompas-android-apk-signed
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
       - name: Build signed Android App Bundle for Google Play
         run: flutter build appbundle --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: dagkompas-android-aab-signed
           path: build/app/outputs/bundle/release/app-release.aab
