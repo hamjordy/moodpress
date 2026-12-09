@@ -406,6 +406,24 @@ jobs:
           PY
       - run: flutter pub get
       - run: flutter build apk --release
+      - name: Smoke test signed APK on Android 16 emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb install -r build/app/outputs/flutter-apk/app-release.apk
+            adb logcat -c
+            adb shell monkey -p nl.moodpress.app 1
+            sleep 10
+            if ! adb shell pidof nl.moodpress.app >/dev/null; then
+              adb logcat -d -t 3000 | grep -E "FATAL EXCEPTION|AndroidRuntime|Process: nl.moodpress.app" || true
+              exit 1
+            fi
       - uses: actions/upload-artifact@v6
         with:
           name: dagkompas-android-apk-signed
