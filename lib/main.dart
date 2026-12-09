@@ -4218,24 +4218,6 @@ class BrandMark extends StatelessWidget {
       ]);
 }
 
-class _DagKompasScrollBehavior extends MaterialScrollBehavior {
-  const _DagKompasScrollBehavior();
-
-  @override
-  Widget buildOverscrollIndicator(
-    BuildContext context,
-    Widget child,
-    ScrollableDetails details,
-  ) => child;
-
-  @override
-  Widget buildScrollbar(
-    BuildContext context,
-    Widget child,
-    ScrollableDetails details,
-  ) => child;
-}
-
 class PageFrame extends StatelessWidget {
   const PageFrame({super.key, required this.child, this.title, this.subtitle, this.action});
   final Widget child;
@@ -4250,10 +4232,9 @@ class PageFrame extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
-        child: ScrollConfiguration(
-          behavior: const _DagKompasScrollBehavior(),
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
+        child: SingleChildScrollView(
+          primary: false,
+          padding: EdgeInsets.fromLTRB(
               compact ? 16 : 26,
               compact ? 18 : 26,
               compact ? 16 : 26,
@@ -4357,7 +4338,6 @@ class PageFrame extends StatelessWidget {
                 child,
               ],
             ),
-          ),
         ),
       ),
     );
