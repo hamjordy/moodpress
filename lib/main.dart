@@ -1600,6 +1600,37 @@ List<ActivityReminderScheduleEntry> buildMedicationReminderSchedule({
   return entries;
 }
 
+String buildReminderSyncSignature({
+  required bool enabled,
+  required DateTime now,
+  required List<DayActivity> Function(DateTime day) activitiesFor,
+  required List<MedicatieHerinnering> medications,
+}) {
+  final firstDay = DateTime(now.year, now.month, now.day);
+  final parts = <String>['enabled:$enabled'];
+  for (var offset = 0; offset < 14; offset++) {
+    final day = firstDay.add(Duration(days: offset));
+    for (final activity in activitiesFor(day)) {
+      parts.add([
+        'activity',
+        _dateKey(day),
+        activity.id,
+        activity.time,
+        activity.done,
+        activity.title,
+        activity.symbol,
+        activity.medicationReminderMinutes.join(','),
+      ].join('|'));
+    }
+  }
+  // Medication reminders are stored separately from day activities. Include
+  // every scheduling field so edits and backup restores invalidate the cache.
+  for (final medication in medications) {
+    parts.add('medication:${jsonEncode(medication.toJson())}');
+  }
+  return parts.join(';');
+}
+
 class MoodPressNotificationService {
   MoodPressNotificationService._();
 
@@ -2241,8 +2272,8 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       storageNotice = 'Je medicatieherinneringen konden niet veilig worden opgeslagen.';
     }
+    // The shell listener detects schedule changes and debounces one sync.
     notifyListeners();
-    unawaited(MoodPressNotificationService.instance.syncForController(this));
   }
 
   Future<void> saveMedicatieHerinnering(MedicatieHerinnering item) async {
@@ -3661,23 +3692,13 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     });
   }
 
-  String _backgroundReminderSignature() {
-    final controller = widget.controller;
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day);
-    final parts = <String>[
-      controller.preferences.inAppRemindersEnabled.toString(),
-    ];
-    for (var offset = 0; offset < 14; offset++) {
-      final day = start.add(Duration(days: offset));
-      for (final activity in controller.activitiesFor(day)) {
-        parts.add(
-          '${_dateKey(day)}|${activity.id}|${activity.time}|${activity.done}|${activity.title}',
-        );
-      }
-    }
-    return parts.join(';');
-  }
+  String _backgroundReminderSignature() =>
+      buildReminderSyncSignature(
+        enabled: widget.controller.preferences.inAppRemindersEnabled,
+        now: DateTime.now(),
+        activitiesFor: widget.controller.activitiesFor,
+        medications: widget.controller.medicatieHerinneringen,
+      );
 
   void _scheduleBackgroundReminderSync() {
     final signature = _backgroundReminderSignature();
