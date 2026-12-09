@@ -1600,6 +1600,37 @@ List<ActivityReminderScheduleEntry> buildMedicationReminderSchedule({
   return entries;
 }
 
+String buildReminderSyncSignature({
+  required bool enabled,
+  required DateTime now,
+  required List<DayActivity> Function(DateTime day) activitiesFor,
+  required List<MedicatieHerinnering> medications,
+}) {
+  final firstDay = DateTime(now.year, now.month, now.day);
+  final parts = <String>['enabled:$enabled'];
+  for (var offset = 0; offset < 14; offset++) {
+    final day = firstDay.add(Duration(days: offset));
+    for (final activity in activitiesFor(day)) {
+      parts.add([
+        'activity',
+        _dateKey(day),
+        activity.id,
+        activity.time,
+        activity.done,
+        activity.title,
+        activity.symbol,
+        activity.medicationReminderMinutes.join(','),
+      ].join('|'));
+    }
+  }
+  // Medication reminders are stored separately from day activities. Include
+  // every scheduling field so edits and backup restores invalidate the cache.
+  for (final medication in medications) {
+    parts.add('medication:${jsonEncode(medication.toJson())}');
+  }
+  return parts.join(';');
+}
+
 class MoodPressNotificationService {
   MoodPressNotificationService._();
 
@@ -2241,8 +2272,8 @@ class MoodPressController extends ChangeNotifier {
     } catch (_) {
       storageNotice = 'Je medicatieherinneringen konden niet veilig worden opgeslagen.';
     }
+    // The shell listener detects schedule changes and debounces one sync.
     notifyListeners();
-    unawaited(MoodPressNotificationService.instance.syncForController(this));
   }
 
   Future<void> saveMedicatieHerinnering(MedicatieHerinnering item) async {
@@ -3661,23 +3692,13 @@ class _MoodPressShellState extends State<MoodPressShell> with WidgetsBindingObse
     });
   }
 
-  String _backgroundReminderSignature() {
-    final controller = widget.controller;
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day);
-    final parts = <String>[
-      controller.preferences.inAppRemindersEnabled.toString(),
-    ];
-    for (var offset = 0; offset < 14; offset++) {
-      final day = start.add(Duration(days: offset));
-      for (final activity in controller.activitiesFor(day)) {
-        parts.add(
-          '${_dateKey(day)}|${activity.id}|${activity.time}|${activity.done}|${activity.title}',
-        );
-      }
-    }
-    return parts.join(';');
-  }
+  String _backgroundReminderSignature() =>
+      buildReminderSyncSignature(
+        enabled: widget.controller.preferences.inAppRemindersEnabled,
+        now: DateTime.now(),
+        activitiesFor: widget.controller.activitiesFor,
+        medications: widget.controller.medicatieHerinneringen,
+      );
 
   void _scheduleBackgroundReminderSync() {
     final signature = _backgroundReminderSignature();
@@ -6360,7 +6381,11 @@ class _PlanningPageState extends State<PlanningPage> {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: items.length,
-            onReorder: widget.controller.reorderActivities,
+            onReorderItem: (oldIndex, newIndex) =>
+                widget.controller.reorderActivities(
+                  oldIndex,
+                  oldIndex < newIndex ? newIndex + 1 : newIndex,
+                ),
             itemBuilder: (context, index) {
               final item = items[index];
               return Padding(
@@ -7328,7 +7353,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
                 const Text('Pictogram', style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
-                  value: symbol,
+                  initialValue: symbol,
                   decoration: const InputDecoration(labelText: 'Kies een herkenbaar plaatje'),
                   items: const [
                     DropdownMenuItem(value: '📌', child: Text('📌  Algemeen')),
@@ -7415,7 +7440,7 @@ class _ActivityEditorState extends State<ActivityEditor> {
                       ),
                     ),
                     DropdownButtonFormField<String>(
-                      value: repeat,
+                      initialValue: repeat,
                       decoration: const InputDecoration(labelText: 'Herhaling'),
                       items: const [
                         DropdownMenuItem(value: 'none', child: Text('Niet herhalen')),
@@ -7719,7 +7744,7 @@ class _CalmPageState extends State<CalmPage> {
                 const Text('Hoeveel prikkels had je?'),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
-                  value: selectedLevel,
+                  initialValue: selectedLevel,
                   items: const [
                     DropdownMenuItem(value: 1, child: Text('1 · Helemaal rustig')),
                     DropdownMenuItem(value: 2, child: Text('2 · Een beetje prikkels')),
@@ -8012,8 +8037,6 @@ class _CalmPageState extends State<CalmPage> {
         dialogTitle: 'Bewaar je prikkelgeschiedenis',
         fileName: 'dagkompas-prikkelgeschiedenis.csv',
         mimeType: 'text/csv',
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
         bytes: bytes,
       );
       if (!mounted || saved == null) return;
@@ -8210,7 +8233,8 @@ class _CalmPageState extends State<CalmPage> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
-          value: _prikkelFilterNiveau,
+          key: ValueKey('prikkel-filter-level-$_prikkelFilterNiveau'),
+          initialValue: _prikkelFilterNiveau,
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Prikkelniveau',
@@ -8241,7 +8265,8 @@ class _CalmPageState extends State<CalmPage> {
           ),
         const SizedBox(height: 8),
         DropdownButtonFormField<int>(
-          value: _prikkelFilterPeriode,
+          key: ValueKey('prikkel-filter-period-$_prikkelFilterPeriode'),
+          initialValue: _prikkelFilterPeriode,
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Periode',
@@ -9121,8 +9146,6 @@ Future<void> _exportMoodPressBackup(
       dialogTitle: 'Bewaar je DagKompas-back-up',
       fileName: 'dagkompas-back-up.mpb',
       mimeType: 'application/octet-stream',
-      type: FileType.custom,
-      allowedExtensions: ['mpb'],
       bytes: bytes,
     );
     if (!context.mounted || saved == null) return;
@@ -9143,8 +9166,6 @@ Future<void> _importMoodPressBackup(
 ) async {
   try {
     final picked = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['mpb'],
     );
     if (picked == null || !context.mounted) return;
     final length = await picked.length();
@@ -9564,7 +9585,7 @@ class _HuishoudenPageState extends State<HuishoudenPage> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: ruimte,
+                initialValue: ruimte,
                 decoration: const InputDecoration(labelText: 'Waar?'),
                 items: _ruimtes.map((item) => DropdownMenuItem(
                   value: item, child: Text(item),
@@ -10574,7 +10595,7 @@ class _RustplanEditorDialogState extends State<RustplanEditorDialog> {
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
-              value: _category,
+              initialValue: _category,
               decoration: const InputDecoration(labelText: 'Soort rustactiviteit'),
               items: _categories.map((category) => DropdownMenuItem(value: category, child: Text(category))).toList(),
               onChanged: (value) { if (value != null) setState(() => _category = value); },
@@ -11575,7 +11596,7 @@ class _BudgetplannerPageState extends State<BudgetplannerPage> {
         title: Text(existing == null ? 'Boeking toevoegen' : 'Boeking aanpassen'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
-            value: type,
+            initialValue: type,
             decoration: const InputDecoration(labelText: 'Soort'),
             items: const [
               DropdownMenuItem(value: 'uitgave', child: Text('Uitgave')),
@@ -11586,7 +11607,7 @@ class _BudgetplannerPageState extends State<BudgetplannerPage> {
           TextField(controller: description, decoration: const InputDecoration(labelText: 'Omschrijving')),
           TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Bedrag in euro')),
           DropdownButtonFormField<String>(
-            value: category,
+            initialValue: category,
             decoration: const InputDecoration(labelText: 'Categorie'),
             items: const ['Wonen', 'Boodschappen', 'Vervoer', 'Gezondheid', 'Vrije tijd', 'Inkomen', 'Overig']
                 .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
