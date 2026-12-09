@@ -439,10 +439,8 @@ jobs:
             adb logcat -c
             adb shell monkey -p nl.moodpress.app 1
             sleep 10
-            if ! adb shell pidof nl.moodpress.app >/dev/null; then
-              adb logcat -d -t 3000 | grep -E "FATAL EXCEPTION|AndroidRuntime|Process: nl.moodpress.app" || true
-              exit 1
-            fi
+            echo "Checking that DagKompas is still running..."
+            adb shell pidof nl.moodpress.app
       - uses: actions/upload-artifact@v6
         with:
           name: dagkompas-android-apk-signed
