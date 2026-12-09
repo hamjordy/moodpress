@@ -4235,109 +4235,109 @@ class PageFrame extends StatelessWidget {
         child: SingleChildScrollView(
           primary: false,
           padding: EdgeInsets.fromLTRB(
-              compact ? 16 : 26,
-              compact ? 18 : 26,
-              compact ? 16 : 26,
-              compact ? 28 : 38,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (title != null) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(compact ? 19 : 25),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFFF2ECFF),
-                          Color(0xFFFFF0F5),
-                          Color(0xFFFFF5EC),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(color: _line.withValues(alpha: 0.85)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: compact ? 43 : 50,
-                          height: compact ? 43 : 50,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [_brandDark, _brandBright, _brandPink, _accentCoral],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _brand.withValues(alpha: 0.16),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.auto_awesome_rounded,
-                            color: Colors.white,
-                            size: 23,
-                          ),
-                        ),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'DAGKOMPAS  /  JOUW PERSOONLIJKE RUIMTE',
-                                style: TextStyle(
-                                  color: _brand,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.05,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  title!,
-                                  style: Theme.of(context).textTheme.headlineMedium,
-                                ),
-                              ),
-                              if (subtitle != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  subtitle!,
-                                  style: const TextStyle(
-                                    color: _muted,
-                                    height: 1.45,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
+            compact ? 16 : 26,
+            compact ? 18 : 26,
+            compact ? 16 : 26,
+            compact ? 28 : 38,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(compact ? 19 : 25),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFF2ECFF),
+                        Color(0xFFFFF0F5),
+                        Color(0xFFFFF5EC),
                       ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: _line.withValues(alpha: 0.85)),
                   ),
-                  if (action != null) ...[
-                    const SizedBox(height: 14),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: action!,
-                    ),
-                  ],
-                  const SizedBox(height: 24),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: compact ? 43 : 50,
+                        height: compact ? 43 : 50,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [_brandDark, _brandBright, _brandPink, _accentCoral],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _brand.withValues(alpha: 0.16),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Colors.white,
+                          size: 23,
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'DAGKOMPAS  /  JOUW PERSOONLIJKE RUIMTE',
+                              style: TextStyle(
+                                color: _brand,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.05,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                title!,
+                                style: Theme.of(context).textTheme.headlineMedium,
+                              ),
+                            ),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                subtitle!,
+                                style: const TextStyle(
+                                  color: _muted,
+                                  height: 1.45,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (action != null) ...[
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: action!,
+                  ),
                 ],
-                child,
+                const SizedBox(height: 24),
               ],
-            ),
+              child,
+            ],
+          ),
         ),
       ),
     );
