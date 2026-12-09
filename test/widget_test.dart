@@ -313,6 +313,41 @@ void main() {
     expect(find.text('Mijn planning').last, findsOneWidget);
   });
 
+  test('medication schedule changes invalidate the background reminder signature', () {
+    final now = DateTime(2026, 12, 9, 7, 30);
+    final medication = MedicatieHerinnering(
+      id: 'med-1',
+      naam: 'Ochtendmedicatie',
+      tijd: '08:30',
+      weekdagen: [1, 2, 3, 4, 5],
+      herinneringMinuten: [15, 5, 0],
+    );
+
+    String signature(List<MedicatieHerinnering> medications) =>
+        buildReminderSyncSignature(
+          enabled: true,
+          now: now,
+          activitiesFor: (_) => const <DayActivity>[],
+          medications: medications,
+        );
+
+    final original = signature([medication]);
+    expect(signature([medication]), original);
+    expect(
+      signature([
+        MedicatieHerinnering(
+          id: medication.id,
+          naam: medication.naam,
+          tijd: '09:00',
+          weekdagen: medication.weekdagen,
+          herinneringMinuten: medication.herinneringMinuten,
+        ),
+      ]),
+      isNot(original),
+    );
+    expect(signature(const <MedicatieHerinnering>[]), isNot(original));
+  });
+
   test('weekly prikkel trend also calculates average energy and empty weeks', () {
     final today = DateTime(2026, 12, 1);
     final measurements = [
